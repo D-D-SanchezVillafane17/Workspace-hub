@@ -1,0 +1,17 @@
+.git
+.venv
+__pycache__
+*.pyc
+.pytest_cache
+data/
+uploads/
+*.db
+*.db-*
+referencias/
+tests/
+requirements-dev.txt
+pytest.ini
+Dockerfile
+docker-compose.yml
+.dockerignore
+*.md

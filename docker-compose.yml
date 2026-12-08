@@ -1,0 +1,36 @@
+services:
+  campamento:
+    build: .
+    image: cozy-camp-hub:latest
+    container_name: campamento-base
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:8000:8000"   # cambia a "8000:8000" para exponerlo en la red
+    environment:
+      CAMP_SEED: "true"              # datos de ejemplo solo si la base está vacía
+      CAMP_OFFLINE_NEWS: "false"     # "true" usa la edición de archivo sin salir a internet
+      CAMP_MAX_UPLOAD_MB: "5"
+    volumes:
+      - camp-data:/app/data          # SQLite (camp.db)
+      - camp-uploads:/app/uploads    # fotos de la bitácora
+    read_only: true
+    tmpfs:
+      - /tmp
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    deploy:
+      resources:
+        limits:
+          memory: 256m
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/api/health', timeout=4)"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 10s
+
+volumes:
+  camp-data:
+  camp-uploads:

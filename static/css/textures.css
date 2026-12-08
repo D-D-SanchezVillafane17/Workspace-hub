@@ -1,0 +1,203 @@
+/* =====================================================================
+   textures.css — Materiales físicos procedurales
+   Cada material = textura SVG (feTurbulence + feColorMatrix) + luz/sombra
+   multicapa. Nunca un color plano solo.
+   ===================================================================== */
+
+:root {
+  --tx-carton: url("../img/textures/carton.svg");
+  --tx-corrugated: url("../img/textures/corrugated.svg");
+  --tx-cork: url("../img/textures/cork.svg");
+  --tx-paper: url("../img/textures/paper.svg");
+  --tx-news: url("../img/textures/newsprint.svg");
+  --tx-kraft: url("../img/textures/kraft.svg");
+  --tx-grain: url("../img/textures/grain.svg");
+  --tx-felt: url("../img/textures/felt.svg");
+
+  /* Paleta de maqueta artesanal (los tonos base siempre van bajo una textura) */
+  --ink: #2f2116;
+  --ink-soft: #5a4330;
+  --ink-blue: #263f6b;
+  --ink-red: #a5281b;
+  --cream: #fff6df;          /* contorno de recorte tipo sticker */
+  --cream-shade: #ecd9b0;
+  --carton-edge: #9a5f2a;    /* grosor del cartón */
+  --amber: #ffb347;
+  --amber-deep: #e27d1e;
+  --moss: #4f7a34;
+  --clay: #b5532c;
+  --mustard: #c99a1e;
+  --lake: #2f6f8f;
+  --plum: #6e3b5e;
+  --brass: #c9a24a;
+
+  --shadow-desk: 0 1px 1px rgba(60, 30, 8, .28), 0 6px 10px -2px rgba(60, 30, 8, .32), 0 18px 30px -8px rgba(40, 20, 5, .4);
+  --shadow-lift: 0 2px 2px rgba(60, 30, 8, .25), 0 14px 22px -4px rgba(60, 30, 8, .38), 0 34px 48px -14px rgba(40, 20, 5, .45);
+  /* Recorte tipo sticker: contorno crema + canto de cartón + sombras suaves en capas */
+  --sticker:
+    0 0 0 4px var(--cream),
+    0 0 0 5px rgba(120, 70, 25, .18),
+    0 4px 0 4px var(--cream-shade),
+    0 7px 0 4px rgba(110, 60, 20, .35),
+    0 14px 18px 2px rgba(50, 25, 5, .28),
+    0 28px 36px -8px rgba(40, 20, 5, .3);
+}
+
+/* ---------- Cartón kraft de maqueta (estilo manualidad) ---------- */
+.tx-carton {
+  background-color: #dba465;
+  background-image:
+    linear-gradient(180deg, rgba(255, 240, 210, .28), rgba(255, 240, 210, 0) 35%, rgba(90, 45, 10, 0) 70%, rgba(90, 45, 10, .16)),
+    var(--tx-carton);
+  background-size: 100% 100%, 360px 360px;
+  box-shadow: inset 0 0 0 1px rgba(120, 70, 25, .25), var(--sticker);
+}
+
+/* Base de la maqueta: plancha grande de cartón con canto corrugado */
+.tx-maqueta {
+  background-color: #d39a5c;
+  background-image:
+    radial-gradient(120% 80% at 10% 100%, rgba(255, 170, 80, .18), transparent 60%),
+    radial-gradient(100% 70% at 50% 0%, rgba(255, 245, 220, .22), transparent 70%),
+    var(--tx-carton);
+  background-size: 100% 100%, 100% 100%, 360px 360px;
+}
+
+/* Fieltro verde para tableros (álbum de fotos) */
+.tx-felt-board {
+  background-color: #4d7a3a;
+  background-image: var(--tx-felt), radial-gradient(120% 90% at 50% 30%, rgba(255, 255, 255, .1), rgba(0, 0, 0, .18));
+  background-size: 200px 200px, 100% 100%;
+}
+
+/* Contorno crema de recorte para cualquier pieza (también con clip-path) */
+.sticker { box-shadow: var(--sticker); }
+.sticker-outline {
+  filter:
+    drop-shadow(2px 0 0 var(--cream)) drop-shadow(-2px 0 0 var(--cream))
+    drop-shadow(0 2px 0 var(--cream)) drop-shadow(0 -2px 0 var(--cream))
+    drop-shadow(0 3px 0 var(--cream-shade))
+    drop-shadow(0 8px 8px rgba(50, 25, 5, .3));
+}
+
+.tx-cork {
+  background-color: #bd8c58;
+  background-image:
+    radial-gradient(140% 100% at 50% 0%, rgba(255, 230, 190, .16), transparent 55%),
+    var(--tx-cork);
+  background-size: 100% 100%, 320px 320px;
+}
+
+.tx-paper {
+  background-color: #f4e7c9;
+  background-image:
+    radial-gradient(130% 90% at 50% 40%, transparent 55%, rgba(150, 105, 45, .22) 100%),  /* bordes tostados */
+    var(--tx-paper);
+  background-size: 100% 100%, 400px 400px;
+}
+
+.tx-newsprint {
+  background-color: #e7e0cd;
+  background-image:
+    radial-gradient(140% 100% at 50% 45%, transparent 60%, rgba(120, 100, 60, .22) 100%),
+    var(--tx-news);
+  background-size: 100% 100%, 300px 300px;
+}
+
+.tx-kraft {
+  background-color: #c9a06b;
+  background-image:
+    linear-gradient(180deg, rgba(255, 240, 210, .18), transparent 40%),
+    var(--tx-kraft);
+  background-size: 100% 100%, 320px 320px;
+}
+
+/* Grano mate para cualquier papel de color (post-its, etiquetas) */
+.tx-grain { background-image: var(--tx-grain); background-size: 220px 220px; }
+
+/* Fieltro: color + pelusa */
+.tx-felt {
+  background-image: var(--tx-felt), linear-gradient(180deg, rgba(255, 255, 255, .08), rgba(0, 0, 0, .12));
+  background-size: 200px 200px, 100% 100%;
+}
+
+/* ---------- Encuadernadores de latón (brads) en las 4 esquinas ---------- */
+.rivets { position: relative; }
+.rivets::after {
+  --r: radial-gradient(circle at 42% 38%, #fff8d8 0 1px, #f0cf7a 1.8px, #c4932f 3.4px, #7a5414 4.8px, rgba(60, 30, 5, .3) 5.6px, transparent 6.4px);
+  content: "";
+  position: absolute;
+  inset: 7px;
+  pointer-events: none;
+  background:
+    var(--r) top left / 14px 14px no-repeat,
+    var(--r) top right / 14px 14px no-repeat,
+    var(--r) bottom left / 14px 14px no-repeat,
+    var(--r) bottom right / 14px 14px no-repeat;
+  z-index: 3;
+}
+
+/* ---------- Letras recortadas: fieltro + contorno crema + canto de cartón ---------- */
+.carved {
+  font-family: "Fraunces", "Cinzel", Georgia, serif;
+  color: #3f7d2b;
+  text-shadow:
+    /* contorno crema (sticker) */
+    2px 0 0 var(--cream), -2px 0 0 var(--cream), 0 2px 0 var(--cream), 0 -2px 0 var(--cream),
+    2px 2px 0 var(--cream), -2px 2px 0 var(--cream), 2px -2px 0 var(--cream), -2px -2px 0 var(--cream),
+    /* grosor del cartón debajo */
+    0 4px 0 #e2b878, 0 6px 0 var(--carton-edge),
+    0 10px 10px rgba(60, 30, 5, .35);
+}
+
+/* ---------- Costuras y etiquetas de tela ---------- */
+.stitched { position: relative; }
+.stitched::before {
+  content: "";
+  position: absolute;
+  inset: 4px;
+  border: 1.5px dashed rgba(255, 245, 225, .75);
+  border-radius: inherit;
+  pointer-events: none;
+}
+
+.fabric-label {
+  background-color: #8e3b2b;
+  background-image: var(--tx-felt), repeating-linear-gradient(45deg, rgba(0, 0, 0, .06) 0 2px, transparent 2px 4px);
+  background-size: 200px 200px, auto;
+  color: #fff3e0;
+  box-shadow: 0 1px 0 rgba(255, 255, 255, .25) inset, 0 3px 5px rgba(0, 0, 0, .35);
+}
+
+/* ---------- Cinta washi translúcida ---------- */
+.washi {
+  position: absolute;
+  height: 26px;
+  width: 92px;
+  background-color: rgba(233, 180, 201, .62);
+  background-image:
+    repeating-linear-gradient(90deg, rgba(255, 255, 255, .35) 0 6px, transparent 6px 12px),
+    var(--tx-grain);
+  background-size: auto, 220px 220px;
+  mix-blend-mode: multiply;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, .18);
+  /* bordes rasgados */
+  clip-path: polygon(0 8%, 4% 0, 8% 10%, 12% 0, 88% 0, 92% 9%, 96% 0, 100% 10%, 100% 90%, 96% 100%, 92% 91%, 88% 100%, 12% 100%, 8% 90%, 4% 100%, 0 92%);
+  z-index: 4;
+}
+.washi--mint { background-color: rgba(160, 214, 180, .62); }
+.washi--sky { background-color: rgba(150, 196, 230, .62); background-image: radial-gradient(circle, rgba(255, 255, 255, .55) 1.6px, transparent 2px), var(--tx-grain); background-size: 10px 10px, 220px 220px; }
+.washi--honey { background-color: rgba(240, 200, 110, .66); background-image: repeating-linear-gradient(-45deg, rgba(255, 255, 255, .35) 0 4px, transparent 4px 9px), var(--tx-grain); background-size: auto, 220px 220px; }
+
+/* ---------- Chincheta (usa el símbolo #pushpin) ---------- */
+.pushpin {
+  width: 30px;
+  height: 42px;
+  filter: drop-shadow(3px 4px 2px rgba(20, 8, 2, .45));
+  pointer-events: none;
+}
+.pushpin--red { --pin-fill: url(#pin-red); }
+.pushpin--green { --pin-fill: url(#pin-green); }
+.pushpin--blue { --pin-fill: url(#pin-blue); }
+.pushpin--yellow { --pin-fill: url(#pin-yellow); }
+.pushpin--brass { --pin-fill: url(#pin-brass); }

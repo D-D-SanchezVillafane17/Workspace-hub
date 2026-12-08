@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="360" height="720" viewBox="0 0 360 720">
+  <defs>
+    <filter id="grain" x="0" y="0" width="100%" height="100%" color-interpolation-filters="sRGB">
+      <feTurbulence type="fractalNoise" baseFrequency="0.10 0.003" numOctaves="4" seed="21" stitchTiles="stitch"/>
+      <feColorMatrix type="matrix" values="0 0 0 0 0.12  0 0 0 0 0.05  0 0 0 0 0.02  2.4 0 0 0 -0.98"/>
+    </filter>
+    <filter id="sheen" x="0" y="0" width="100%" height="100%" color-interpolation-filters="sRGB">
+      <feTurbulence type="turbulence" baseFrequency="0.3 0.0025" numOctaves="2" seed="5" stitchTiles="stitch"/>
+      <feColorMatrix type="matrix" values="0 0 0 0 .85  0 0 0 0 .6  0 0 0 0 .38  0 0 1.4 0 -0.6"/>
+    </filter>
+    <linearGradient id="round" x1="0" x2="1">
+      <stop offset="0" stop-color="#000" stop-opacity=".38"/>
+      <stop offset=".18" stop-color="#000" stop-opacity="0"/>
+      <stop offset=".55" stop-color="#fff" stop-opacity=".05"/>
+      <stop offset=".85" stop-color="#000" stop-opacity=".05"/>
+      <stop offset="1" stop-color="#000" stop-opacity=".45"/>
+    </linearGradient>
+  </defs>
+  <rect width="360" height="720" fill="#5b3419"/>
+  <rect x="0" width="90" height="720" fill="#6a3d1d" opacity=".6"/>
+  <rect x="180" width="90" height="720" fill="#4e2b13" opacity=".6"/>
+  <rect width="360" height="720" filter="url(#sheen)" opacity=".5"/>
+  <rect width="360" height="720" filter="url(#grain)"/>
+  <rect x="0" width="90" height="720" fill="url(#round)"/>
+  <rect x="90" width="90" height="720" fill="url(#round)"/>
+  <rect x="180" width="90" height="720" fill="url(#round)"/>
+  <rect x="270" width="90" height="720" fill="url(#round)"/>
+  <g fill="#1a0c04"><rect x="89" width="2" height="720"/><rect x="179" width="2" height="720"/><rect x="269" width="2" height="720"/><rect x="359" width="1" height="720"/></g>
+</svg>

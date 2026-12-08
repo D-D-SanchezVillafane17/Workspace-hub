@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="320" height="320" viewBox="0 0 320 320">
+  <defs>
+    <filter id="mottle" x="0" y="0" width="100%" height="100%" color-interpolation-filters="sRGB">
+      <feTurbulence type="fractalNoise" baseFrequency="0.035" numOctaves="3" seed="3" stitchTiles="stitch"/>
+      <feColorMatrix type="matrix" values="0 0 0 0 .45  0 0 0 0 .26  0 0 0 0 .1  1.3 0 0 0 -0.45"/>
+    </filter>
+    <filter id="darkGranules" x="0" y="0" width="100%" height="100%" color-interpolation-filters="sRGB">
+      <feTurbulence type="fractalNoise" baseFrequency="0.55" numOctaves="2" seed="11" stitchTiles="stitch"/>
+      <feColorMatrix type="matrix" values="0 0 0 0 .22  0 0 0 0 .11  0 0 0 0 .04  7 0 0 0 -3.9"/>
+    </filter>
+    <filter id="lightGranules" x="0" y="0" width="100%" height="100%" color-interpolation-filters="sRGB">
+      <feTurbulence type="fractalNoise" baseFrequency="0.45" numOctaves="2" seed="29" stitchTiles="stitch"/>
+      <feColorMatrix type="matrix" values="0 0 0 0 .96  0 0 0 0 .82  0 0 0 0 .58  7 0 0 0 -4.1"/>
+    </filter>
+    <filter id="pores" x="0" y="0" width="100%" height="100%" color-interpolation-filters="sRGB">
+      <feTurbulence type="fractalNoise" baseFrequency="1.3" numOctaves="1" seed="41" stitchTiles="stitch"/>
+      <feColorMatrix type="matrix" values="0 0 0 0 .15  0 0 0 0 .07  0 0 0 0 .02  9 0 0 0 -5.6"/>
+    </filter>
+  </defs>
+  <rect width="320" height="320" fill="#bd8c58"/>
+  <rect width="320" height="320" filter="url(#mottle)"/>
+  <rect width="320" height="320" filter="url(#lightGranules)"/>
+  <rect width="320" height="320" filter="url(#darkGranules)"/>
+  <rect width="320" height="320" filter="url(#pores)"/>
+</svg>
