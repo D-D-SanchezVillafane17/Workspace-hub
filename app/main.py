@@ -3,14 +3,20 @@ from __future__ import annotations
 
 from contextlib import asynccontextmanager
 
+from urllib.parse import urlsplit
+
 from fastapi import FastAPI, Request
+from fastapi.responses import JSONResponse
 from fastapi.staticfiles import StaticFiles
 
 from .config import Settings
-from .database import Base, build_engine, build_sessionmaker
-from .routers import events, notes, people, schedule, wisdom
-from .seed import seed_database
+from .database import Base, build_engine, build_sessionmaker, upgrade_schema
+from .routers import auth, campfire, events, mail, notes, people, schedule, study, wisdom
+from .security import LoginThrottle, SecretBox
+from .services.mail import default_imap_factory
 from .services.news import NewsService
+
+UNSAFE_METHODS = {"POST", "PUT", "PATCH", "DELETE"}
 
 SECURITY_HEADERS = {
     "X-Content-Type-Options": "nosniff",
@@ -22,7 +28,7 @@ SECURITY_HEADERS = {
         "script-src 'self'; "
         "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; "
         "font-src 'self' https://fonts.gstatic.com; "
-        "img-src 'self' data: blob:; "
+        "img-src 'self' data: blob: https:; "
         "connect-src 'self'; "
         "object-src 'none'; base-uri 'self'; frame-ancestors 'self'"
     ),
@@ -40,9 +46,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     @asynccontextmanager
     async def lifespan(app: FastAPI):
         Base.metadata.create_all(engine)
-        if settings.seed:
-            with session_factory() as db:
-                seed_database(db)
+        upgrade_schema(engine)
         yield
         engine.dispose()
 
@@ -51,9 +55,18 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.state.engine = engine
     app.state.session_factory = session_factory
     app.state.news = NewsService(offline=settings.offline_news)
+    app.state.login_throttle = LoginThrottle()
+    app.state.secret_box = SecretBox.from_settings(settings.secret_key, settings.data_dir)
+    app.state.imap_factory = default_imap_factory  # las pruebas lo cambian por un IMAP falso
+    app.state.ai_transport = None  # idem: transporte httpx simulado
 
     @app.middleware("http")
     async def security_headers(request: Request, call_next):
+        # Defensa CSRF además de SameSite=Lax: un cambio de estado desde otro origen se rechaza.
+        origin = request.headers.get("origin")
+        if request.method in UNSAFE_METHODS and origin:
+            if urlsplit(origin).netloc != request.headers.get("host", ""):
+                return JSONResponse({"detail": "Origen no permitido"}, status_code=403)
         response = await call_next(request)
         for header, value in SECURITY_HEADERS.items():
             response.headers.setdefault(header, value)
@@ -63,12 +76,10 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     def health() -> dict:
         return {"status": "ok", "fogata": "encendida"}
 
-    for module in (schedule, events, notes, people, wisdom):
+    for module in (auth, schedule, events, notes, people, wisdom, mail, study, campfire):
         app.include_router(module.router)
 
-    app.mount("/uploads", StaticFiles(directory=settings.upload_dir), name="uploads")
-    # Paisajes y pixel art de la maqueta (app/static/fondos)
-    app.mount("/fondos", StaticFiles(directory=settings.fondos_dir, check_dir=False), name="fondos")
+    # /uploads ya no es público: lo sirve campfire.private_upload con control de acceso.
     app.mount("/", StaticFiles(directory=settings.static_dir, html=True), name="static")
     return app
 

@@ -215,6 +215,7 @@ class NewsItem(BaseModel):
     summary: str
     source: str
     published: str = ""
+    image: str = ""
 
 
 class NewsEdition(BaseModel):
@@ -222,3 +223,209 @@ class NewsEdition(BaseModel):
     label: str
     live: bool
     items: list[NewsItem]
+
+
+def _utc(value: dt.datetime) -> str:
+    """SQLite pierde la zona horaria: las fechas se guardaron en UTC."""
+    if value.tzinfo is None:
+        value = value.replace(tzinfo=dt.timezone.utc)
+    return value.isoformat()
+
+
+# ---------- Fase 2: cabañas multiusuario ----------
+Username = Annotated[str, Field(min_length=3, max_length=24, pattern=r"^[A-Za-z0-9_.-]+$")]
+
+
+def _password_bytes(v: str) -> str:
+    if len(v.encode("utf-8")) > 72:
+        raise ValueError("La contraseña no puede superar 72 bytes")
+    return v
+
+
+class RegisterIn(BaseModel):
+    username: Username
+    password: str = Field(min_length=8, max_length=72)
+    display_name: str = Field(default="", max_length=40)
+
+    _s = field_validator("display_name", mode="before")(_strip)
+    _p = field_validator("password")(_password_bytes)
+
+    @field_validator("username", mode="before")
+    @classmethod
+    def _lower(cls, v: object) -> object:
+        return v.strip().lower() if isinstance(v, str) else v
+
+
+class LoginIn(BaseModel):
+    username: str = Field(min_length=1, max_length=24)
+    password: str = Field(min_length=1, max_length=72)
+
+    _p = field_validator("password")(_password_bytes)
+
+    @field_validator("username", mode="before")
+    @classmethod
+    def _lower(cls, v: object) -> object:
+        return v.strip().lower() if isinstance(v, str) else v
+
+
+class UserOut(ORM):
+    id: int
+    username: str
+    display_name: str
+
+
+# ---------- Mi Correo (IMAP) ----------
+MailProvider = Literal["gmail", "outlook"]
+MailFilter = Literal["todos", "universidad", "importantes", "no_leidos"]
+
+
+class MailConnectIn(BaseModel):
+    provider: MailProvider
+    email: str = Field(min_length=5, max_length=160, pattern=r"^[^@\s]+@[^@\s]+\.[^@\s]+$")
+    app_password: str = Field(min_length=4, max_length=200)
+    keywords: str = Field(default="universidad, .edu, curso, examen, profesor, matrícula", max_length=300)
+
+    _s = field_validator("email", "keywords", mode="before")(_strip)
+
+    @field_validator("app_password", mode="before")
+    @classmethod
+    def _nospaces(cls, v: object) -> object:
+        # Google muestra la contraseña de aplicación en bloques: "abcd efgh ijkl mnop".
+        return "".join(v.split()) if isinstance(v, str) else v
+
+
+class MailStatus(BaseModel):
+    connected: bool
+    provider: MailProvider | None = None
+    email: str | None = None
+    keywords: str = ""
+
+
+class MailMessage(BaseModel):
+    uid: str
+    sender: str
+    sender_email: str
+    subject: str
+    date: dt.datetime | None
+    unread: bool
+    important: bool
+    university: bool
+
+
+class MailInbox(BaseModel):
+    email: str
+    filter: MailFilter
+    total: int
+    messages: list[MailMessage]
+
+
+# ---------- Mi IA (guía de estudio) ----------
+AIProvider = Literal["local", "anthropic", "openai", "gemini"]
+AIMode = Literal["explicar", "resumir", "ayuda"]
+ModelName = Annotated[str, Field(max_length=80, pattern=r"^[A-Za-z0-9._:-]*$")]
+
+
+class AIConfigIn(BaseModel):
+    provider: AIProvider
+    model: ModelName = ""
+    api_key: str | None = Field(default=None, max_length=300)
+
+    @field_validator("api_key", mode="before")
+    @classmethod
+    def _blank(cls, v: object) -> object:
+        if isinstance(v, str):
+            v = v.strip()
+            return v or None
+        return v
+
+
+class AIStatus(BaseModel):
+    provider: AIProvider
+    model: str
+    has_key: bool
+    key_hint: str = ""
+
+
+class AIAskIn(BaseModel):
+    mode: AIMode
+    prompt: str = Field(default="", max_length=4000)
+    tag: str | None = Field(default=None, max_length=40)
+    note_ids: list[int] = Field(default_factory=list, max_length=30)
+
+    _s = field_validator("prompt", mode="before")(_strip)
+
+    @model_validator(mode="after")
+    def _needs_prompt(self) -> "AIAskIn":
+        if self.mode != "resumir" and not self.prompt:
+            raise ValueError("Escribe tu pregunta para la guía")
+        return self
+
+
+class AIAnswer(BaseModel):
+    provider: AIProvider
+    model: str
+    answer: str
+    sources: list[str] = Field(default_factory=list)
+
+
+# ---------- Fogata: amigos, chat y archivos ----------
+FriendState = Literal["ninguna", "amigos", "enviada", "recibida"]
+
+
+class CamperOut(BaseModel):
+    id: int
+    username: str
+    display_name: str
+    relation: FriendState = "ninguna"
+    unread: int = 0
+
+
+class FriendsOut(BaseModel):
+    friends: list[CamperOut]
+    incoming: list[CamperOut]
+    outgoing: list[CamperOut]
+
+
+class FriendRequestIn(BaseModel):
+    username: str = Field(min_length=1, max_length=24)
+
+    @field_validator("username", mode="before")
+    @classmethod
+    def _lower(cls, v: object) -> object:
+        return v.strip().lstrip("@").lower() if isinstance(v, str) else v
+
+
+class ChatIn(BaseModel):
+    body: str = Field(min_length=1, max_length=2000)
+
+    _s = field_validator("body", mode="before")(_strip)
+
+
+class SharedFileOut(BaseModel):
+    id: int
+    name: str
+    media_type: str
+    size: int
+    url: str
+    is_image: bool
+
+
+class SharedNoteOut(BaseModel):
+    title: str
+    body: str
+    tag: str
+
+
+class ChatMessageOut(BaseModel):
+    id: int
+    sender_id: int
+    recipient_id: int
+    mine: bool
+    body: str
+    file: SharedFileOut | None = None
+    note: SharedNoteOut | None = None
+    created_at: dt.datetime
+
+    @field_serializer("created_at")
+    def _ser_created(self, value: dt.datetime) -> str:
+        return _utc(value)

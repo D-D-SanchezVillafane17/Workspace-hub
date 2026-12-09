@@ -21,6 +21,10 @@ async function request(method, url, body) {
         ? data.detail.map((d) => d.msg.replace(/^Value error, /, "")).join(" · ")
         : data.detail;
     }
+    // Sesión vencida o cerrada en otra pestaña: volver a la puerta de la cabaña.
+    if (res.status === 401 && !url.startsWith("/api/auth/")) {
+      document.dispatchEvent(new CustomEvent("camp:unauthorized"));
+    }
     throw new ApiError(msg, res.status);
   }
   return data;
@@ -29,6 +33,7 @@ async function request(method, url, body) {
 export const api = {
   get: (url) => request("GET", url),
   post: (url, body) => request("POST", url, body),
+  put: (url, body) => request("PUT", url, body),
   patch: (url, body) => request("PATCH", url, body),
   del: (url) => request("DELETE", url),
 };

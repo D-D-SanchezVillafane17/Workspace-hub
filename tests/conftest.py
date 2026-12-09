@@ -27,17 +27,43 @@ def _settings(tmp_path: Path, seed: bool) -> Settings:
     )
 
 
+PASSWORD = "malvavisco-tostado"
+
+
+def register(test_client: TestClient, username: str, password: str = PASSWORD, display_name: str = "") -> dict:
+    res = test_client.post("/api/auth/register",
+                           json={"username": username, "password": password, "display_name": display_name})
+    assert res.status_code == 201, res.text
+    return res.json()
+
+
+def camper(app, username: str, display_name: str = "") -> TestClient:
+    """Otro campista con su propio navegador (cookies independientes) sobre la misma app."""
+    other = TestClient(app)
+    register(other, username, display_name=display_name)
+    return other
+
+
 @pytest.fixture
-def client(tmp_path):
+def anon(tmp_path):
+    """Visitante sin sesión (cabaña cerrada)."""
     app = create_app(_settings(tmp_path, seed=False))
     with TestClient(app) as test_client:
         yield test_client
 
 
 @pytest.fixture
+def client(anon):
+    """Campista con sesión iniciada y cabaña vacía."""
+    register(anon, "denzhel", display_name="Denzhel")
+    return anon
+
+
+@pytest.fixture
 def seeded_client(tmp_path):
     app = create_app(_settings(tmp_path, seed=True))
     with TestClient(app) as test_client:
+        register(test_client, "denzhel", display_name="Denzhel")
         yield test_client
 
 

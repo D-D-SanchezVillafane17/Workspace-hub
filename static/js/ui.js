@@ -1,114 +1,100 @@
-// Utilidades de interfaz: creación segura de nodos, ficha, notitas, pines.
+export const $ = (sel, root = document) => root.querySelector(sel);
+export const $$ = (sel, root = document) => [...root.querySelectorAll(sel)];
 
-/** Crea un elemento. Los textos siempre van por textContent (nunca innerHTML). */
-export function el(tag, attrs = {}, ...children) {
-  const node = document.createElement(tag);
-  for (const [key, value] of Object.entries(attrs)) {
-    if (value === undefined || value === null || value === false) continue;
-    if (key === "class") node.className = value;
-    else if (key === "dataset") Object.assign(node.dataset, value);
-    else if (key === "style" && typeof value === "object") {
-      for (const [p, v] of Object.entries(value)) node.style.setProperty(p, v);
-    } else if (key.startsWith("on") && typeof value === "function") node.addEventListener(key.slice(2), value);
-    else if (value === true) node.setAttribute(key, "");
-    else node.setAttribute(key, value);
+const ESC = { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" };
+export const esc = (value) => String(value ?? "").replace(/[&<>"']/g, (c) => ESC[c]);
+
+export function toast(message, type = "info") {
+  const node = document.createElement("div");
+  node.className = `toast toast--${type}`;
+  node.textContent = message;
+  $("#toasts").append(node);
+  setTimeout(() => node.remove(), type === "error" ? 9000 : 3600);
+}
+
+export function initials(name) {
+  return String(name || "?").trim().split(/\s+/).slice(0, 2).map((w) => w[0]).join("").toUpperCase() || "?";
+}
+
+const HUES = [243, 199, 330, 160, 25, 280, 12, 95];
+export function hue(seed) {
+  let h = 0;
+  for (const ch of String(seed)) h = (h * 31 + ch.charCodeAt(0)) >>> 0;
+  return HUES[h % HUES.length];
+}
+export const avatarStyle = (seed) => `background:hsl(${hue(seed)} 62% 52%)`;
+
+export function debounce(fn, ms) {
+  let t;
+  return (...args) => { clearTimeout(t); t = setTimeout(() => fn(...args), ms); };
+}
+
+export const pad = (n) => String(n).padStart(2, "0");
+export const isoDate = (d) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+export const parseDate = (s) => { const [y, m, d] = s.split("-").map(Number); return new Date(y, m - 1, d); };
+
+export function relTime(iso) {
+  const d = new Date(iso);
+  const diff = (Date.now() - d) / 1000;
+  if (diff < 60) return "ahora";
+  if (diff < 3600) return `hace ${Math.floor(diff / 60)} min`;
+  if (d.toDateString() === new Date().toDateString()) return d.toLocaleTimeString("es", { hour: "2-digit", minute: "2-digit" });
+  return d.toLocaleDateString("es", { day: "numeric", month: "short" });
+}
+
+/**
+ * Abre el diálogo genérico. `onSubmit(form)` puede lanzar para mantenerlo abierto.
+ * `actions`: botones extra [{label, className, onClick}] que cierran el diálogo al terminar.
+ */
+export function openModal({ title, body, submit = "Guardar", onSubmit, actions = [], wide = false }) {
+  const dialog = $("#modal");
+  const form = $("#modal-form");
+  $("#modal-title").textContent = title;
+  $("#modal-body").innerHTML = body;
+  dialog.style.maxWidth = wide ? "min(760px, calc(100vw - 32px))" : "";
+  const foot = $("#modal-foot");
+  foot.innerHTML = "";
+  for (const action of actions) {
+    const btn = document.createElement("button");
+    btn.type = "button";
+    btn.className = `btn ${action.className || ""}`;
+    btn.textContent = action.label;
+    btn.onclick = async () => {
+      try { await action.onClick(form); dialog.close(); } catch (err) { toast(err.message, "error"); }
+    };
+    foot.append(btn);
   }
-  for (const child of children.flat()) {
-    if (child === null || child === undefined || child === false) continue;
-    node.append(child instanceof Node ? child : document.createTextNode(String(child)));
+  const cancel = document.createElement("button");
+  cancel.type = "button";
+  cancel.className = "btn";
+  cancel.textContent = onSubmit ? "Cancelar" : "Cerrar";
+  cancel.onclick = () => dialog.close();
+  foot.append(cancel);
+  if (onSubmit) {
+    const ok = document.createElement("button");
+    ok.className = "btn btn--primary";
+    ok.textContent = submit;
+    foot.append(ok);
   }
-  return node;
+  form.onsubmit = async (ev) => {
+    if (ev.submitter?.value === "cancel") return;
+    ev.preventDefault();
+    if (!onSubmit || !form.reportValidity()) return;
+    try { await onSubmit(form); dialog.close(); } catch (err) { toast(err.message, "error"); }
+  };
+  dialog.showModal();
+  form.querySelector("input:not([type=hidden]), textarea, select")?.focus();
+  return form;
 }
 
-const SVG_NS = "http://www.w3.org/2000/svg";
+export const closeModal = () => $("#modal").close();
 
-/** Chincheta 3D desde el sprite. color: red | green | blue | yellow | brass */
-export function pushpin(color = "red") {
-  const svg = document.createElementNS(SVG_NS, "svg");
-  svg.setAttribute("class", `pushpin pushpin--${color}`);
-  svg.setAttribute("aria-hidden", "true");
-  svg.setAttribute("viewBox", "0 0 40 56");
-  const use = document.createElementNS(SVG_NS, "use");
-  use.setAttribute("href", "#pushpin");
-  svg.append(use);
-  return svg;
-}
-
-/** Ruido determinista a partir de un número o texto (para inclinaciones). */
-export function seeded(seed) {
-  let h = 2166136261;
-  for (const ch of String(seed)) h = Math.imul(h ^ ch.charCodeAt(0), 16777619);
-  return ((h >>> 0) % 1000) / 1000;
-}
-export const tilt = (seed, max = 3) => `${((seeded(seed) * 2 - 1) * max).toFixed(2)}deg`;
-
-// ---------- Ficha de cartulina (diálogo) ----------
-const dialog = () => document.getElementById("ficha");
-
-export function openFicha(title, body) {
-  const d = dialog();
-  document.getElementById("ficha-title").textContent = title;
-  const holder = document.getElementById("ficha-body");
-  holder.replaceChildren(body);
-  if (!d.open) d.showModal();
-  const first = holder.querySelector("input, select, textarea, button");
-  first?.focus();
-}
-
-export function closeFicha() {
-  const d = dialog();
-  if (d.open) d.close();
-}
-
-export function initFicha() {
-  const d = dialog();
-  d.addEventListener("click", (ev) => {
-    if (ev.target === d || ev.target.closest("[data-close]")) closeFicha();
+export function confirmModal(message, label = "Eliminar") {
+  return new Promise((resolve) => {
+    const dialog = $("#modal");
+    openModal({ title: "¿Seguro?", body: `<p>${esc(message)}</p>`, submit: label, onSubmit: () => resolve(true) });
+    dialog.addEventListener("close", () => resolve(false), { once: true });
   });
 }
 
-// ---------- Notitas emergentes ----------
-export function toast(message, kind = "ok") {
-  const host = document.getElementById("toasts");
-  const node = el("div", { class: `toast${kind === "error" ? " toast--error" : ""}` }, message);
-  host.append(node);
-  setTimeout(() => {
-    node.classList.add("is-leaving");
-    node.addEventListener("animationend", () => node.remove(), { once: true });
-  }, kind === "error" ? 4200 : 2600);
-}
-
-// ---------- Fechas en español ----------
-export const MONTHS = ["enero", "febrero", "marzo", "abril", "mayo", "junio", "julio", "agosto", "septiembre", "octubre", "noviembre", "diciembre"];
-export const DAYS = ["Lunes", "Martes", "Miércoles", "Jueves", "Viernes", "Sábado", "Domingo"];
-
-export function parseISODate(iso) {
-  const [y, m, d] = iso.split("-").map(Number);
-  return new Date(y, m - 1, d);
-}
-export function toISODate(date) {
-  const p = (n) => String(n).padStart(2, "0");
-  return `${date.getFullYear()}-${p(date.getMonth() + 1)}-${p(date.getDate())}`;
-}
-export function longDate(iso) {
-  return parseISODate(iso).toLocaleDateString("es", { weekday: "long", day: "numeric", month: "long", year: "numeric" });
-}
-export function shortDate(iso) {
-  const d = parseISODate(iso);
-  return `${d.getDate()} de ${MONTHS[d.getMonth()]}`;
-}
-
-/** Campo de formulario manuscrito. */
-export function field(label, input, extraClass = "") {
-  return el("label", { class: `field ${extraClass}`.trim() }, label, input);
-}
-
-/** Lee un <form> a objeto, convirtiendo vacíos en "". */
-export function formData(form) {
-  return Object.fromEntries(new FormData(form).entries());
-}
-
-export function confirmPaper(message) {
-  // confirm nativo: simple y accesible
-  return window.confirm(message);
-}
+export const emit = (name, detail) => document.dispatchEvent(new CustomEvent(name, { detail }));

@@ -39,3 +39,26 @@ def get_db(request: Request) -> Iterator[Session]:
         yield session
     finally:
         session.close()
+
+
+OWNED_TABLES = ("schedule_notes", "events", "notes", "people")
+
+
+def upgrade_schema(engine: Engine) -> None:
+    """Añade `user_id` a las tablas de la Fase 1 creadas antes de las cabañas multiusuario.
+
+    `create_all` crea tablas nuevas pero no altera las existentes. Las filas
+    antiguas quedan con user_id NULL y las reclama el primer usuario que se registre.
+    """
+    from sqlalchemy import inspect, text
+
+    inspector = inspect(engine)
+    tables = set(inspector.get_table_names())
+    with engine.begin() as conn:
+        for table in OWNED_TABLES:
+            if table not in tables:
+                continue
+            columns = {c["name"] for c in inspector.get_columns(table)}
+            if "user_id" not in columns:
+                conn.execute(text(f"ALTER TABLE {table} ADD COLUMN user_id INTEGER REFERENCES users(id) ON DELETE CASCADE"))
+                conn.execute(text(f"CREATE INDEX IF NOT EXISTS ix_{table}_user_id ON {table} (user_id)"))

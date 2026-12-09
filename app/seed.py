@@ -3,7 +3,7 @@ from __future__ import annotations
 
 from datetime import date, timedelta
 
-from sqlalchemy import func, select
+from sqlalchemy import func, select, update
 from sqlalchemy.orm import Session
 
 from .models import Event, Note, Person, ScheduleNote
@@ -15,11 +15,23 @@ def _shift_birthday(base: date, offset_days: int, birth_year: int) -> date:
     return date(birth_year, target.month, day)
 
 
-def seed_database(db: Session, today: date | None = None) -> bool:
-    """Siembra solo si la cabaña está vacía. Devuelve True si sembró."""
+OWNED_MODELS = (ScheduleNote, Event, Note, Person)
+
+
+def claim_orphans(db: Session, user_id: int) -> bool:
+    """Entrega las filas de la Fase 1 (sin dueño) a la primera cabaña. True si había alguna."""
+    claimed = False
+    for model in OWNED_MODELS:
+        result = db.execute(update(model).where(model.user_id.is_(None)).values(user_id=user_id))
+        claimed = claimed or bool(result.rowcount)
+    db.commit()
+    return claimed
+
+
+def seed_database(db: Session, user_id: int, today: date | None = None) -> bool:
+    """Amuebla la cabaña de `user_id` solo si está vacía. Devuelve True si sembró."""
     today = today or date.today()
-    tables = (ScheduleNote, Event, Note, Person)
-    if any(db.scalar(select(func.count()).select_from(t)) for t in tables):
+    if any(db.scalar(select(func.count()).select_from(t).where(t.user_id == user_id)) for t in OWNED_MODELS):
         return False
 
     postits = [
@@ -41,7 +53,7 @@ def seed_database(db: Session, today: date | None = None) -> bool:
     for day, start, end, title, kind, loc, color, detail in postits:
         order = orders.get((day, start), 0)
         orders[(day, start)] = order + 1
-        db.add(ScheduleNote(day_of_week=day, start_time=start, end_time=end, title=title, kind=kind,
+        db.add(ScheduleNote(user_id=user_id, day_of_week=day, start_time=start, end_time=end, title=title, kind=kind,
                             location=loc, color=color, detail=detail, stack_order=order))
 
     events = [
@@ -54,7 +66,7 @@ def seed_database(db: Session, today: date | None = None) -> bool:
         (24, "Proyecto: maqueta de la cabaña", "libre", "15:00", "Taller", "Cartón, palitos y pegamento caliente."),
     ]
     for offset, title, kind, time, loc, desc in events:
-        db.add(Event(date=today + timedelta(days=offset), title=title, kind=kind, time=time, location=loc, description=desc))
+        db.add(Event(user_id=user_id, date=today + timedelta(days=offset), title=title, kind=kind, time=time, location=loc, description=desc))
 
     notes = [
         ("Constelaciones vistas desde el campamento", "estrellas", "lago", "cuadriculado",
@@ -69,7 +81,7 @@ def seed_database(db: Session, today: date | None = None) -> bool:
          "Una partícula puede atravesar una barrera de potencial mayor que su energía.\nLa probabilidad cae exponencialmente con el ancho de la barrera.\nAplicaciones: microscopio de efecto túnel, diodo túnel, fusión en el Sol."),
     ]
     for title, tag, color, paper, body in notes:
-        db.add(Note(title=title, tag=tag, color=color, paper=paper, body=body))
+        db.add(Note(user_id=user_id, title=title, tag=tag, color=color, paper=paper, body=body))
 
     people = [
         ("Valeria Quispe", "Vale", 5, 2003, "🎸", "Su guitarra de viaje",
@@ -82,7 +94,7 @@ def seed_database(db: Session, today: date | None = None) -> bool:
          "Historias junto al fuego, pan casero.", "Guía del campamento hace 20 años. Conoce todas las rutas."),
     ]
     for name, nick, offset, year, emblem, emblem_label, likes, facts in people:
-        db.add(Person(name=name, nickname=nick, birthday=_shift_birthday(today, offset, year), emblem=emblem,
+        db.add(Person(user_id=user_id, name=name, nickname=nick, birthday=_shift_birthday(today, offset, year), emblem=emblem,
                       emblem_label=emblem_label, likes=likes, facts=facts))
     db.commit()
     return True

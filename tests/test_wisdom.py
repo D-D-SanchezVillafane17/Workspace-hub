@@ -96,3 +96,16 @@ def test_all_feeds_down_falls_back():
     service = NewsService(transport=httpx.MockTransport(lambda r: httpx.Response(500)))
     edition = asyncio.run(service.edition("ciencia", limit=3))
     assert edition.live is False and edition.items
+
+
+def test_parse_feed_extracts_real_images():
+    feed = b"""<?xml version="1.0"?>
+<rss xmlns:media="http://search.yahoo.com/mrss/" xmlns:content="http://purl.org/rss/1.0/modules/content/"><channel><title>F</title>
+<item><title>A</title><link>https://a.org/1</link><media:thumbnail url="https://img.org/t.jpg"/></item>
+<item><title>B</title><link>https://a.org/2</link><enclosure url="https://img.org/e.png" type="image/png"/></item>
+<item><title>C</title><link>https://a.org/3</link><description>&lt;img alt="" src="https://img.org/c.jpg"&gt; texto</description></item>
+<item><title>D</title><link>https://a.org/4</link><content:encoded><![CDATA[<p><img src="javascript:alert(1)"></p>]]></content:encoded></item>
+<item><title>E</title><link>https://a.org/5</link><enclosure url="https://a.org/p.mp3" type="audio/mpeg"/></item>
+</channel></rss>"""
+    assert [i.image for i in parse_feed(feed)] == [
+        "https://img.org/t.jpg", "https://img.org/e.png", "https://img.org/c.jpg", "", ""]

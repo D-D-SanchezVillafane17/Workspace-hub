@@ -10,6 +10,7 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from ..database import get_db
+from ..security import current_user_id
 from ..models import Person
 from ..schemas import PersonCreate, PersonOut, PersonUpdate
 from ..services.birthdays import next_birthday
@@ -51,9 +52,9 @@ def _to_out(person: Person, today: date | None = None) -> PersonOut:
     return out
 
 
-def _get(db: Session, person_id: int) -> Person:
+def _get(db: Session, person_id: int, uid: int) -> Person:
     person = db.get(Person, person_id)
-    if person is None:
+    if person is None or person.user_id != uid:
         raise HTTPException(status.HTTP_404_NOT_FOUND, "Persona no encontrada")
     return person
 
@@ -67,8 +68,8 @@ def _remove_photo(request: Request, person: Person) -> None:
 
 
 @router.get("", response_model=list[PersonOut])
-def list_people(db: Session = Depends(get_db)):
-    people = db.scalars(select(Person).order_by(Person.name))
+def list_people(db: Session = Depends(get_db), uid: int = Depends(current_user_id)):
+    people = db.scalars(select(Person).where(Person.user_id == uid).order_by(Person.name))
     today = date.today()
     result = [_to_out(p, today) for p in people]
     # Primero quien cumple antes: la bitácora mira hacia adelante.
@@ -77,8 +78,8 @@ def list_people(db: Session = Depends(get_db)):
 
 
 @router.post("", response_model=PersonOut, status_code=status.HTTP_201_CREATED)
-def create_person(payload: PersonCreate, db: Session = Depends(get_db)):
-    person = Person(**payload.model_dump())
+def create_person(payload: PersonCreate, db: Session = Depends(get_db), uid: int = Depends(current_user_id)):
+    person = Person(**payload.model_dump(), user_id=uid)
     db.add(person)
     db.commit()
     db.refresh(person)
@@ -86,13 +87,13 @@ def create_person(payload: PersonCreate, db: Session = Depends(get_db)):
 
 
 @router.get("/{person_id}", response_model=PersonOut)
-def get_person(person_id: int, db: Session = Depends(get_db)):
-    return _to_out(_get(db, person_id))
+def get_person(person_id: int, db: Session = Depends(get_db), uid: int = Depends(current_user_id)):
+    return _to_out(_get(db, person_id, uid))
 
 
 @router.patch("/{person_id}", response_model=PersonOut)
-def update_person(person_id: int, payload: PersonUpdate, db: Session = Depends(get_db)):
-    person = _get(db, person_id)
+def update_person(person_id: int, payload: PersonUpdate, db: Session = Depends(get_db), uid: int = Depends(current_user_id)):
+    person = _get(db, person_id, uid)
     data = payload.model_dump(exclude_unset=True)
     for key, value in data.items():
         if value is None and key != "birthday":
@@ -105,9 +106,9 @@ def update_person(person_id: int, payload: PersonUpdate, db: Session = Depends(g
 
 @router.post("/{person_id}/photo", response_model=PersonOut)
 async def upload_photo(
-    person_id: int, request: Request, photo: UploadFile = File(...), db: Session = Depends(get_db)
+    person_id: int, request: Request, photo: UploadFile = File(...), db: Session = Depends(get_db), uid: int = Depends(current_user_id)
 ):
-    person = _get(db, person_id)
+    person = _get(db, person_id, uid)
     limit: int = request.app.state.settings.max_upload_bytes
     data = await photo.read(limit + 1)
     if len(data) > limit:
@@ -127,16 +128,16 @@ async def upload_photo(
 
 
 @router.delete("/{person_id}/photo", response_model=PersonOut)
-def delete_photo(person_id: int, request: Request, db: Session = Depends(get_db)):
-    person = _get(db, person_id)
+def delete_photo(person_id: int, request: Request, db: Session = Depends(get_db), uid: int = Depends(current_user_id)):
+    person = _get(db, person_id, uid)
     _remove_photo(request, person)
     db.commit()
     return _to_out(person)
 
 
 @router.delete("/{person_id}", status_code=status.HTTP_204_NO_CONTENT)
-def delete_person(person_id: int, request: Request, db: Session = Depends(get_db)):
-    person = _get(db, person_id)
+def delete_person(person_id: int, request: Request, db: Session = Depends(get_db), uid: int = Depends(current_user_id)):
+    person = _get(db, person_id, uid)
     _remove_photo(request, person)
     db.delete(person)
     db.commit()

@@ -10,9 +10,12 @@ services:
       CAMP_SEED: "true"              # datos de ejemplo solo si la base está vacía
       CAMP_OFFLINE_NEWS: "false"     # "true" usa la edición de archivo sin salir a internet
       CAMP_MAX_UPLOAD_MB: "5"
+      CAMP_MAX_SHARE_MB: "10"
+      CAMP_SECURE_COOKIES: "false"   # "true" detrás de HTTPS
+      # CAMP_SECRET_KEY: "..."       # clave Fernet; si falta se genera en /app/data/secret.key
     volumes:
       - camp-data:/app/data          # SQLite (camp.db)
-      - camp-uploads:/app/uploads    # fotos de la bitácora
+      - camp-uploads:/app/uploads    # fotos de la bitácora y archivos de la fogata
     read_only: true
     tmpfs:
       - /tmp

@@ -1,407 +1,99 @@
 <!DOCTYPE html>
-<html lang="es" data-theme="day">
+<html lang="es" data-auth="loading">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Campamento Base</title>
-  <meta name="description" content="Cabaña de estudio acogedora: horario en corcho, almanaque, cuaderno de campo, bitácora de personas y gaceta.">
-  <meta name="theme-color" content="#d9a465">
+  <title>Hub · Workspace</title>
   <link rel="icon" href="/img/favicon.svg" type="image/svg+xml">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Caveat:wght@500;700&family=Fraunces:opsz,wght@9..144,600;9..144,800&family=Merriweather:ital,wght@0,400;0,700;0,900;1,400&family=Patrick+Hand&display=swap">
-  <link rel="stylesheet" href="/css/textures.css">
-  <link rel="stylesheet" href="/css/cabana.css">
-  <link rel="stylesheet" href="/css/components.css">
-  <link rel="stylesheet" href="/css/pixel.css">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap">
+  <link rel="stylesheet" href="/css/app.css">
+  <script src="/js/theme.js"></script>
+  <script type="module" src="/js/app.js"></script>
 </head>
 <body>
-  <!-- ===== Sprite SVG: piezas artesanales reutilizables ===== -->
-  <svg class="sprite" aria-hidden="true" focusable="false">
-    <defs>
-      <!-- Chinchetas: cabeza esférica con brillo especular -->
-      <radialGradient id="pin-red" cx="36%" cy="30%" r="70%">
-        <stop offset="0" stop-color="#ffd2c4"/><stop offset=".18" stop-color="#ff6b52"/>
-        <stop offset=".6" stop-color="#c3271b"/><stop offset="1" stop-color="#5e0b06"/>
-      </radialGradient>
-      <radialGradient id="pin-green" cx="36%" cy="30%" r="70%">
-        <stop offset="0" stop-color="#e2ffd0"/><stop offset=".18" stop-color="#7fcf55"/>
-        <stop offset=".6" stop-color="#3d8a2a"/><stop offset="1" stop-color="#173d0f"/>
-      </radialGradient>
-      <radialGradient id="pin-blue" cx="36%" cy="30%" r="70%">
-        <stop offset="0" stop-color="#d8ecff"/><stop offset=".18" stop-color="#5aa3ec"/>
-        <stop offset=".6" stop-color="#2161b0"/><stop offset="1" stop-color="#0b2552"/>
-      </radialGradient>
-      <radialGradient id="pin-yellow" cx="36%" cy="30%" r="70%">
-        <stop offset="0" stop-color="#fffbe0"/><stop offset=".18" stop-color="#ffd84a"/>
-        <stop offset=".6" stop-color="#d69a12"/><stop offset="1" stop-color="#6b4304"/>
-      </radialGradient>
-      <radialGradient id="pin-brass" cx="36%" cy="30%" r="70%">
-        <stop offset="0" stop-color="#fff6d6"/><stop offset=".2" stop-color="#e8c56a"/>
-        <stop offset=".62" stop-color="#a87a26"/><stop offset="1" stop-color="#4d3208"/>
-      </radialGradient>
-      <linearGradient id="needle" x1="0" x2="1">
-        <stop offset="0" stop-color="#6f6f6f"/><stop offset=".45" stop-color="#f2f2f2"/><stop offset="1" stop-color="#4a4a4a"/>
-      </linearGradient>
-      <linearGradient id="brass-rim" x1="0" y1="0" x2="1" y2="1">
-        <stop offset="0" stop-color="#fff1c2"/><stop offset=".35" stop-color="#d4a94a"/>
-        <stop offset=".7" stop-color="#8d6218"/><stop offset="1" stop-color="#f0d38a"/>
-      </linearGradient>
-      <radialGradient id="lantern-glow" cx="50%" cy="55%" r="50%">
-        <stop offset="0" stop-color="#fff4c4"/><stop offset=".35" stop-color="#ffc35a"/>
-        <stop offset="1" stop-color="#ff8a1f" stop-opacity="0"/>
-      </radialGradient>
-      <linearGradient id="leaf-grad" x1="0" y1="0" x2="1" y2="1">
-        <stop offset="0" stop-color="#9ccf5a"/><stop offset=".55" stop-color="#4f9a34"/><stop offset="1" stop-color="#2b5e1c"/>
-      </linearGradient>
-      <linearGradient id="leaf-autumn" x1="0" y1="0" x2="1" y2="1">
-        <stop offset="0" stop-color="#ffcf6a"/><stop offset=".55" stop-color="#e2792c"/><stop offset="1" stop-color="#8f3814"/>
-      </linearGradient>
-      <!-- Trazo a mano alzada (bamboleo de crayón) -->
-      <filter id="wobble" x="-10%" y="-10%" width="120%" height="120%">
-        <feTurbulence type="fractalNoise" baseFrequency="0.04" numOctaves="2" seed="3" result="n"/>
-        <feDisplacementMap in="SourceGraphic" in2="n" scale="2.6"/>
-      </filter>
-      <filter id="crayon" x="-5%" y="-5%" width="110%" height="110%">
-        <feTurbulence type="fractalNoise" baseFrequency="0.9" numOctaves="2" seed="8" result="n"/>
-        <feColorMatrix in="n" type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 -2.2 1.6" result="m"/>
-        <feComposite in="SourceGraphic" in2="m" operator="in"/>
-      </filter>
-    </defs>
+  <!-- Acceso -->
+  <section class="auth" id="auth">
+    <div class="auth__card">
+      <div class="brand"><span class="brand__logo">H</span><span>Hub</span></div>
+      <h1 class="auth__title">Tu espacio de estudio</h1>
+      <p class="muted">Notas, horario, calendario, chat y correo en un solo lugar.</p>
+      <div class="segmented" role="tablist">
+        <button type="button" role="tab" data-mode="login" aria-selected="true">Iniciar sesión</button>
+        <button type="button" role="tab" data-mode="register" aria-selected="false">Crear cuenta</button>
+      </div>
+      <form id="auth-form" class="form" novalidate>
+        <label class="field" data-only="register" hidden>Nombre visible
+          <input name="display_name" maxlength="40" autocomplete="name">
+        </label>
+        <label class="field">Usuario
+          <input name="username" required minlength="3" maxlength="24" pattern="[A-Za-z0-9_.\-]+" autocomplete="username">
+        </label>
+        <label class="field">Contraseña
+          <input name="password" type="password" required maxlength="72" autocomplete="current-password">
+        </label>
+        <p class="form__error" id="auth-error" role="alert"></p>
+        <button class="btn btn--primary btn--block" id="auth-submit">Entrar</button>
+      </form>
+    </div>
+  </section>
 
-    <symbol id="pushpin" viewBox="0 0 40 56">
-      <ellipse cx="25" cy="52" rx="5" ry="2" fill="#000" opacity=".25"/>
-      <path d="M19 28 L20.2 53 L21.4 28 Z" fill="url(#needle)"/>
-      <ellipse cx="20" cy="27" rx="7.5" ry="3" fill="#000" opacity=".25"/>
-      <path d="M13 18 Q13 27 20 27 Q27 27 27 18 Z" style="fill:var(--pin-fill, url(#pin-red))" />
-      <path d="M13 18 Q13 27 20 27 Q27 27 27 18 Z" fill="#000" opacity=".28"/>
-      <circle cx="20" cy="15" r="11.5" style="fill:var(--pin-fill, url(#pin-red))"/>
-      <ellipse cx="15.6" cy="9.8" rx="4.2" ry="2.6" fill="#fff" opacity=".75" transform="rotate(-30 15.6 9.8)"/>
-      <circle cx="24.5" cy="20" r="1.4" fill="#fff" opacity=".25"/>
-    </symbol>
+  <!-- Aplicación -->
+  <div class="shell" id="shell">
+    <aside class="sidebar">
+      <div class="brand"><span class="brand__logo">H</span><span>Hub</span></div>
+      <nav class="nav" aria-label="Secciones">
+        <a class="nav__item" href="#inicio" data-route="inicio"><span class="nav__ico">✦</span>Inicio</a>
+        <a class="nav__item" href="#notas" data-route="notas"><span class="nav__ico">▤</span>Notas</a>
+        <a class="nav__item" href="#calendario" data-route="calendario"><span class="nav__ico">▦</span>Calendario</a>
+        <a class="nav__item" href="#horario" data-route="horario"><span class="nav__ico">◫</span>Horario</a>
+        <a class="nav__item" href="#chat" data-route="chat"><span class="nav__ico">◌</span>Chat<span class="nav__badge" id="chat-badge" hidden></span></a>
+        <a class="nav__item" href="#noticias" data-route="noticias"><span class="nav__ico">◰</span>Noticias</a>
+        <a class="nav__item" href="#personas" data-route="personas"><span class="nav__ico">◍</span>Personas</a>
+        <a class="nav__item" href="#correo" data-route="correo"><span class="nav__ico">✉</span>Correo</a>
+      </nav>
+      <div class="sidebar__foot">
+        <a class="nav__item" href="#ajustes" data-route="ajustes"><span class="nav__ico">⚙</span>Ajustes</a>
+        <div class="user-chip">
+          <span class="avatar avatar--sm" id="user-avatar"></span>
+          <div class="user-chip__txt"><strong id="user-name"></strong><small id="user-handle" class="muted"></small></div>
+          <button class="icon-btn" id="btn-logout" title="Cerrar sesión" aria-label="Cerrar sesión">⏻</button>
+        </div>
+      </div>
+    </aside>
 
-    <symbol id="leaf" viewBox="0 0 64 40">
-      <path d="M2 22 C14 2 44 -2 62 14 C46 34 16 38 2 22 Z" style="fill:var(--leaf-fill, url(#leaf-grad))" stroke="#24511a" stroke-width="1.2"/>
-      <path d="M4 22 C22 18 40 15 60 14" fill="none" stroke="#e9f7c8" stroke-opacity=".7" stroke-width="1.4"/>
-      <path d="M18 20 L26 10 M28 18 L37 8 M38 16 L46 8 M20 21 L28 29 M31 19 L39 27 M41 17 L49 24" stroke="#e9f7c8" stroke-opacity=".45" stroke-width="1"/>
-    </symbol>
+    <div class="main">
+      <header class="topbar">
+        <h2 class="topbar__title" id="page-title">Inicio</h2>
+        <span class="muted" id="today-label"></span>
+        <div class="topbar__actions">
+          <button class="theme-switch" id="theme-toggle" type="button" role="switch" aria-checked="false" aria-label="Modo oscuro">
+            <span class="theme-switch__track"><span class="theme-switch__thumb"></span></span>
+            <span class="theme-switch__label">Oscuro</span>
+          </button>
+        </div>
+      </header>
 
-    <symbol id="acorn" viewBox="0 0 40 48">
-      <path d="M8 18 C8 34 14 44 20 46 C26 44 32 34 32 18 Z" fill="#b86b2b" stroke="#5c2f0f" stroke-width="1.2"/>
-      <path d="M13 22 C13 34 16 40 19 42" fill="none" stroke="#f3c48a" stroke-opacity=".6" stroke-width="2.2" stroke-linecap="round"/>
-      <path d="M4 18 C4 9 12 5 20 5 C28 5 36 9 36 18 C30 21 10 21 4 18 Z" fill="#7a4b22" stroke="#3d220c" stroke-width="1.2"/>
-      <path d="M8 13 h24 M6 16 h28 M10 10 h20" stroke="#3d220c" stroke-opacity=".5" stroke-dasharray="2 2"/>
-      <path d="M20 5 C20 2 22 0 25 0" fill="none" stroke="#3d220c" stroke-width="2" stroke-linecap="round"/>
-    </symbol>
-
-    <symbol id="compass" viewBox="0 0 80 80">
-      <circle cx="40" cy="42" r="34" fill="#000" opacity=".3"/>
-      <circle cx="40" cy="40" r="34" fill="url(#brass-rim)"/>
-      <circle cx="40" cy="40" r="28" fill="#f3e4c2" stroke="#6b4a12" stroke-width="1.5"/>
-      <circle cx="40" cy="40" r="22" fill="none" stroke="#a07a3c" stroke-width=".8" stroke-dasharray="1.5 3"/>
-      <path d="M40 15 L45 40 L40 65 L35 40 Z" fill="#3b2a1a" opacity=".2"/>
-      <path d="M40 14 L45 40 L35 40 Z" fill="#b8321f"/>
-      <path d="M40 66 L45 40 L35 40 Z" fill="#2e3a47"/>
-      <circle cx="40" cy="40" r="3" fill="url(#brass-rim)" stroke="#6b4a12"/>
-      <text x="40" y="22" text-anchor="middle" font-family="Georgia, serif" font-size="8" font-weight="700" fill="#5a3b10">N</text>
-      <ellipse cx="30" cy="26" rx="12" ry="6" fill="#fff" opacity=".35" transform="rotate(-35 30 26)"/>
-      <rect x="35" y="0" width="10" height="9" rx="3" fill="url(#brass-rim)" stroke="#6b4a12"/>
-    </symbol>
-
-    <symbol id="lantern" viewBox="0 0 70 120">
-      <path d="M35 0 V14" stroke="#3a2a1a" stroke-width="2"/>
-      <circle cx="35" cy="18" r="6" fill="none" stroke="#2c2c2c" stroke-width="3"/>
-      <path d="M16 30 H54 L48 24 H22 Z" fill="#2d2a26" stroke="#111"/>
-      <circle cx="35" cy="66" r="34" fill="url(#lantern-glow)" class="lantern-light"/>
-      <rect x="19" y="30" width="32" height="56" rx="4" fill="#ffd57a" opacity=".55"/>
-      <path d="M35 50 C30 58 30 66 35 72 C40 66 40 58 35 50 Z" fill="#fff3b0" class="lantern-flame"/>
-      <path d="M19 30 V86 M51 30 V86 M35 30 V86" stroke="#2d2a26" stroke-width="3"/>
-      <path d="M14 86 H56 L52 94 H18 Z" fill="#2d2a26" stroke="#111"/>
-      <path d="M22 34 V82" stroke="#fff" stroke-opacity=".35" stroke-width="2"/>
-    </symbol>
-
-    <symbol id="campfire" viewBox="0 0 80 64">
-      <ellipse cx="40" cy="56" rx="30" ry="6" fill="#000" opacity=".3"/>
-      <rect x="10" y="46" width="60" height="9" rx="4.5" fill="#6b3b1b" transform="rotate(-14 40 50)"/>
-      <rect x="10" y="46" width="60" height="9" rx="4.5" fill="#7d4622" transform="rotate(14 40 50)"/>
-      <g class="fire-flames">
-        <path d="M40 6 C30 22 22 30 26 44 C28 52 52 52 54 44 C58 30 50 22 40 6 Z" fill="#ff7a1a"/>
-        <path d="M40 18 C34 28 31 34 33 42 C35 48 45 48 47 42 C49 34 46 28 40 18 Z" fill="#ffc43a"/>
-        <path d="M40 30 C37 35 36 39 37 43 C39 46 41 46 43 43 C44 39 43 35 40 30 Z" fill="#fff3b8"/>
-      </g>
-    </symbol>
-
-    <!-- Iconos del sendero (navegación) -->
-    <symbol id="ico-board" viewBox="0 0 48 48">
-      <rect x="4" y="8" width="40" height="32" rx="2" fill="#8a5a2e" stroke="#3d220c" stroke-width="2"/>
-      <rect x="8" y="12" width="32" height="24" fill="#c99a63"/>
-      <rect x="11" y="15" width="11" height="10" fill="#ffe26a" transform="rotate(-6 16 20)"/>
-      <rect x="25" y="19" width="11" height="10" fill="#ff9fb5" transform="rotate(5 30 24)"/>
-      <circle cx="16" cy="16" r="2.2" fill="#c3271b"/><circle cx="31" cy="20" r="2.2" fill="#2161b0"/>
-    </symbol>
-    <symbol id="ico-calendar" viewBox="0 0 48 48">
-      <rect x="6" y="6" width="36" height="6" rx="2" fill="#8a5a2e" stroke="#3d220c" stroke-width="1.5"/>
-      <rect x="8" y="12" width="32" height="30" fill="#f4e7c9" stroke="#6b4a2a" stroke-width="1.5"/>
-      <rect x="8" y="12" width="32" height="7" fill="#b8321f"/>
-      <g fill="#6b4a2a" opacity=".7"><rect x="12" y="23" width="5" height="4"/><rect x="21" y="23" width="5" height="4"/><rect x="30" y="23" width="5" height="4"/><rect x="12" y="31" width="5" height="4"/><rect x="21" y="31" width="5" height="4"/></g>
-      <circle cx="32" cy="33" r="3" fill="#3d8a2a"/>
-    </symbol>
-    <symbol id="ico-book" viewBox="0 0 48 48">
-      <path d="M4 10 C12 7 19 8 24 12 V40 C19 36 12 35 4 38 Z" fill="#f4e7c9" stroke="#5c3a1a" stroke-width="1.6"/>
-      <path d="M44 10 C36 7 29 8 24 12 V40 C29 36 36 35 44 38 Z" fill="#f4e7c9" stroke="#5c3a1a" stroke-width="1.6"/>
-      <path d="M8 16 H20 M8 21 H20 M8 26 H18 M28 16 H40 M28 21 H40" stroke="#8aa4c2" stroke-width="1.2"/>
-      <path d="M38 8 V20 L41 17 L44 20 V8" fill="#3d8a2a"/>
-    </symbol>
-    <symbol id="ico-polaroid" viewBox="0 0 48 48">
-      <rect x="9" y="6" width="30" height="36" fill="#fbf7ef" stroke="#7a6a55" stroke-width="1.5" transform="rotate(-6 24 24)"/>
-      <rect x="13" y="10" width="22" height="20" fill="#7fb4c9" transform="rotate(-6 24 24)"/>
-      <circle cx="23" cy="19" r="4" fill="#f3c9a0" transform="rotate(-6 24 24)"/>
-      <path d="M15 30 C17 24 29 24 31 29" fill="#c3271b" transform="rotate(-6 24 24)"/>
-      <rect x="16" y="2" width="16" height="7" fill="#e9b4c9" opacity=".8" transform="rotate(8 24 5)"/>
-    </symbol>
-    <symbol id="ico-lamp" viewBox="0 0 48 48">
-      <circle cx="24" cy="22" r="16" fill="url(#lantern-glow)" opacity=".8"/>
-      <path d="M14 40 H34 L31 34 H17 Z" fill="#8d6218"/>
-      <path d="M18 34 C14 28 16 18 24 16 C32 18 34 28 30 34 Z" fill="#ffe7a0" stroke="#8d6218" stroke-width="1.5"/>
-      <path d="M24 20 C22 24 22 27 24 29 C26 27 26 24 24 20 Z" fill="#ff8a1f"/>
-      <rect x="20" y="12" width="8" height="4" fill="#8d6218"/>
-    </symbol>
-  </svg>
-
-  <!-- ===== Atmósfera: luz de fogata, viñeta y brasas ===== -->
-  <!-- ===== Paisaje panorámico detrás de la maqueta ===== -->
-  <div class="landscape" aria-hidden="true">
-    <div class="landscape__photo"></div>
-    <div class="landscape__photo"></div>
-    <div class="landscape__tint"></div>
-    <div class="landscape__stars"></div>
-    <div class="landscape__moon"></div>
+      <section class="view" data-view="inicio" id="view-inicio"></section>
+      <section class="view view--flush" data-view="notas" id="view-notas"></section>
+      <section class="view view--flush" data-view="calendario" id="view-calendario"></section>
+      <section class="view" data-view="horario" id="view-horario"></section>
+      <section class="view view--flush" data-view="chat" id="view-chat"></section>
+      <section class="view" data-view="noticias" id="view-noticias"></section>
+      <section class="view" data-view="personas" id="view-personas"></section>
+      <section class="view" data-view="correo" id="view-correo"></section>
+      <section class="view" data-view="ajustes" id="view-ajustes"></section>
+    </div>
   </div>
 
-  <!-- Mariposas (día) y luciérnagas (noche) en pixel art -->
-  <div class="critters" id="critters" aria-hidden="true"></div>
-
-  <div class="ambience" aria-hidden="true">
-    <div class="ambience__fire"></div>
-    <div class="ambience__lamp"></div>
-    <div class="ambience__night"></div>
-    <div class="ambience__vignette"></div>
-    <div class="embers"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
-  </div>
-
-  <header class="cabin-header">
-    <div class="sign tx-carton rivets" role="banner">
-      <svg class="sticker-outline sign__leaf sign__leaf--tl" aria-hidden="true"><use href="#leaf"/></svg>
-      <svg class="sticker-outline sign__leaf sign__leaf--tl2" aria-hidden="true" style="--leaf-fill:url(#leaf-autumn)"><use href="#leaf"/></svg>
-      <svg class="sticker-outline sign__leaf sign__leaf--br" aria-hidden="true"><use href="#leaf"/></svg>
-      <svg class="sticker-outline sign__acorn" aria-hidden="true"><use href="#acorn"/></svg>
-      <span class="sign__rope sign__rope--l" aria-hidden="true"></span>
-      <span class="sign__rope sign__rope--r" aria-hidden="true"></span>
-      <h1 class="sign__title carved">Campamento Base</h1>
-      <p class="sign__subtitle fabric-label stitched"><span id="today-label">Cabaña de estudio</span></p>
-    </div>
-    <div class="header-lantern" aria-hidden="true">
-      <span class="header-lantern__glow"></span>
-      <img class="pixel" src="/img/pixel/farol.svg" alt="" width="64" height="84">
-    </div>
-    <svg class="sticker-outline header-compass" aria-hidden="true"><use href="#compass"/></svg>
-
-    <div class="header-tools">
-      <fieldset class="scenery" id="scenery" role="radiogroup" aria-label="Paisaje de fondo">
-        <legend>Paisaje</legend>
-      </fieldset>
-      <button class="theme-toggle" id="theme-toggle" type="button" aria-pressed="false">
-        <span class="theme-toggle__knob" aria-hidden="true"></span>
-        <span class="theme-toggle__label theme-toggle__label--day">☀️ Día</span>
-        <span class="theme-toggle__label theme-toggle__label--night">🌙 Noche</span>
-      </button>
-    </div>
-
-    <nav class="trail" aria-label="Rincones de la cabaña">
-      <a class="trail__btn tx-carton" href="#tablero" data-room="tablero"><svg aria-hidden="true"><use href="#ico-board"/></svg><span>Tablero</span></a>
-      <a class="trail__btn tx-carton" href="#almanaque" data-room="almanaque"><svg aria-hidden="true"><use href="#ico-calendar"/></svg><span>Almanaque</span></a>
-      <a class="trail__btn tx-carton" href="#cuaderno" data-room="cuaderno"><img class="pixel" src="/img/pixel/libro.svg" alt="" width="40" height="30"><span>Cuaderno</span></a>
-      <a class="trail__btn tx-carton" href="#bitacora" data-room="bitacora"><svg aria-hidden="true"><use href="#ico-polaroid"/></svg><span>Bitácora</span></a>
-      <a class="trail__btn tx-carton" href="#rincon" data-room="rincon"><svg aria-hidden="true"><use href="#ico-lamp"/></svg><span>Rincón</span></a>
-    </nav>
-  </header>
-
-  <main class="desk tx-maqueta" id="desk">
-    <!-- 1. Tablero de corcho -->
-    <section class="room" id="room-tablero" data-room="tablero" aria-labelledby="h-tablero">
-      <div class="room__head">
-        <h2 id="h-tablero" class="tag-title tx-paper"><span>Horario de la semana</span></h2>
-        <div class="room__tools">
-          <button class="btn-carton tx-carton" id="btn-new-postit" type="button">＋ Pegar post-it</button>
-        </div>
-      </div>
-      <div class="cork-frame tx-carton">
-        <div class="cork tx-cork" id="cork-board" aria-live="polite"></div>
-      </div>
-      <p class="hint">Si hay varias hojas en la misma hora, toca la de arriba (o “pasar ↷”) para levantarla y ver la siguiente; ✎ edita la hoja visible.</p>
-    </section>
-
-    <!-- 2. Almanaque -->
-    <section class="room" id="room-almanaque" data-room="almanaque" aria-labelledby="h-almanaque" hidden>
-      <div class="room__head">
-        <h2 id="h-almanaque" class="tag-title tx-paper"><span>Almanaque de pared</span></h2>
-        <div class="room__tools">
-          <button class="btn-carton tx-carton" id="btn-new-event" type="button">📌 Clavar pin</button>
-        </div>
-      </div>
-      <div class="almanac-wrap">
-        <div class="almanac">
-          <div class="almanac__hanger tx-carton rivets" aria-hidden="true">
-            <span class="almanac__nail"></span>
-          </div>
-          <div class="almanac__paper tx-paper">
-            <div class="almanac__rings" aria-hidden="true"></div>
-            <div class="almanac__head">
-              <button class="paper-arrow" id="cal-prev" type="button" aria-label="Mes anterior">◀</button>
-              <h3 class="almanac__month" id="cal-title">—</h3>
-              <button class="paper-arrow" id="cal-next" type="button" aria-label="Mes siguiente">▶</button>
-            </div>
-            <svg class="almanac__sketch" viewBox="0 0 600 70" preserveAspectRatio="none" aria-hidden="true">
-              <g filter="url(#wobble)" fill="none" stroke="#6b4a2a" stroke-width="1.6" stroke-linecap="round">
-                <path d="M0 62 L60 30 L95 50 L150 14 L215 56 L260 34 L300 52 L360 20 L430 58 L480 32 L540 52 L600 28" opacity=".55"/>
-                <path d="M40 66 l8 -22 l8 22 M48 44 v24 M120 66 l9 -26 l9 26 M129 40 v28 M470 66 l8 -24 l8 24 M478 42 v26 M548 66 l7 -20 l7 20 M555 46 v22" stroke="#3d6b2a"/>
-                <circle cx="330" cy="16" r="7" stroke="#c98a2a"/>
-              </g>
-            </svg>
-            <div class="almanac__weekdays" aria-hidden="true">
-              <span>Lun</span><span>Mar</span><span>Mié</span><span>Jue</span><span>Vie</span><span>Sáb</span><span>Dom</span>
-            </div>
-            <div class="almanac__grid" id="cal-grid" role="grid" aria-labelledby="cal-title"></div>
-            <ul class="almanac__legend" id="cal-legend"></ul>
-          </div>
-        </div>
-        <aside class="upcoming tx-kraft stitched-card">
-          <h3 class="upcoming__title">Próximas fogatas</h3>
-          <ul class="upcoming__list" id="upcoming-list"></ul>
-        </aside>
-      </div>
-    </section>
-
-    <!-- 3. Cuaderno -->
-    <section class="room" id="room-cuaderno" data-room="cuaderno" aria-labelledby="h-cuaderno" hidden>
-      <div class="room__head">
-        <h2 id="h-cuaderno" class="tag-title tx-paper"><span>Cuaderno de notas de campo</span></h2>
-        <figure class="pixel-book">
-          <img class="pixel" src="/fondos/pixelARTlibro.gif" alt="Libro abierto en pixel art" width="500" height="281" loading="lazy">
-          <figcaption>Pixel art: «Sigmaiden» · @ottohimmel12</figcaption>
-        </figure>
-        <div class="room__tools">
-          <button class="btn-carton tx-carton" id="btn-new-note" type="button">✎ Hoja nueva</button>
-        </div>
-      </div>
-      <div class="notebook">
-        <div class="notebook__cover" aria-hidden="true"></div>
-        <div class="notebook__page notebook__page--left tx-paper paper-grid">
-          <label class="search-line">
-            <span class="visually-hidden">Buscar en el cuaderno</span>
-            <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10" cy="10" r="6.5" fill="none" stroke="currentColor" stroke-width="2"/><path d="M15 15 L21 21" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/></svg>
-            <input type="search" id="note-search" placeholder="Buscar entre las hojas…" autocomplete="off">
-          </label>
-          <ul class="note-index" id="note-index" aria-label="Índice de notas"></ul>
-        </div>
-        <div class="notebook__spiral" aria-hidden="true"></div>
-        <div class="notebook__page notebook__page--right tx-paper" id="note-page">
-          <form class="note-editor" id="note-editor" autocomplete="off">
-            <input class="note-editor__title" name="title" maxlength="160" placeholder="Título de la nota" required>
-            <div class="note-editor__meta">
-              <label>Etiqueta <input name="tag" list="tag-list" maxlength="40" placeholder="general" required></label>
-              <datalist id="tag-list"></datalist>
-              <label>Separador
-                <select name="color">
-                  <option value="musgo">Musgo</option><option value="arcilla">Arcilla</option>
-                  <option value="mostaza">Mostaza</option><option value="lago">Lago</option><option value="ciruela">Ciruela</option>
-                </select>
-              </label>
-              <label>Papel
-                <select name="paper"><option value="rayado">Rayado</option><option value="cuadriculado">Cuadriculado</option></select>
-              </label>
-            </div>
-            <textarea class="note-editor__body" name="body" placeholder="Escribe aquí tus observaciones de campo…"></textarea>
-            <div class="note-editor__actions">
-              <span class="note-editor__stamp" id="note-stamp"></span>
-              <button type="button" class="btn-paper btn-paper--danger" id="btn-delete-note">Arrancar hoja</button>
-              <button type="submit" class="btn-carton tx-carton">Guardar</button>
-            </div>
-          </form>
-        </div>
-        <div class="notebook__tabs" id="note-tabs" aria-label="Separadores por etiqueta"></div>
-      </div>
-    </section>
-
-    <!-- 4. Bitácora -->
-    <section class="room" id="room-bitacora" data-room="bitacora" aria-labelledby="h-bitacora" hidden>
-      <div class="room__head">
-        <h2 id="h-bitacora" class="tag-title tx-paper"><span>Bitácora de personas</span></h2>
-        <div class="room__tools">
-          <button class="btn-carton tx-carton" id="btn-new-person" type="button">＋ Pegar Polaroid</button>
-        </div>
-      </div>
-      <div class="scrapbook tx-felt-board">
-        <div class="scrapbook__grid" id="people-grid"></div>
-      </div>
-    </section>
-
-    <!-- 5. Rincón de sabiduría -->
-    <section class="room" id="room-rincon" data-room="rincon" aria-labelledby="h-rincon" hidden>
-      <div class="room__head">
-        <h2 id="h-rincon" class="tag-title tx-paper"><span>Rincón de sabiduría</span></h2>
-      </div>
-      <div class="wisdom">
-        <div class="wisdom__facts">
-          <div class="fact-drawer" role="group" aria-label="Cajón de fichas">
-            <button class="felt-chip is-active" data-cat="" type="button">Todas</button>
-            <button class="felt-chip" data-cat="cuantica" type="button">⚛ Cuántica</button>
-            <button class="felt-chip" data-cat="universo" type="button">✦ Universo</button>
-            <button class="felt-chip" data-cat="cultura" type="button">❦ Cultura</button>
-          </div>
-          <div class="fact-stage">
-            <article class="fact-card tx-paper" id="fact-card" aria-live="polite">
-              <span class="fact-card__stamp" id="fact-cat"></span>
-              <h3 class="fact-card__title" id="fact-title">Abriendo el cajón…</h3>
-              <p class="fact-card__text" id="fact-text"></p>
-              <p class="fact-card__source" id="fact-source"></p>
-            </article>
-          </div>
-          <button class="btn-carton tx-carton" id="btn-next-fact" type="button">Sacar otra ficha ↻</button>
-        </div>
-        <article class="gazette tx-newsprint" aria-labelledby="gazette-name">
-          <header class="gazette__masthead">
-            <p class="gazette__ears"><span id="gazette-date"></span><span>Edición diaria · Precio: una taza de té</span></p>
-            <h3 class="gazette__name" id="gazette-name">La Gaceta del Campamento</h3>
-            <nav class="gazette__sections" aria-label="Secciones">
-              <button class="gazette__tab is-active" data-cat="ciberseguridad" type="button">Informática y Ciberseguridad</button>
-              <button class="gazette__tab" data-cat="ciencia" type="button">Ciencia</button>
-              <button class="gazette__tab" data-cat="actualidad" type="button">Actualidad y Política</button>
-            </nav>
-          </header>
-          <p class="gazette__wire" id="gazette-wire"></p>
-          <div class="gazette__columns" id="gazette-columns" aria-live="polite"></div>
-        </article>
-      </div>
-    </section>
-  </main>
-
-  <footer class="cabin-footer tx-paper sticker">
-    <svg class="cabin-footer__fire" aria-hidden="true"><use href="#campfire"/></svg>
-    <p>Hecho a mano con cartón, fieltro y píxeles · Campamento Base</p>
-  </footer>
-
-  <!-- Ficha de cartulina reutilizable -->
-  <dialog class="ficha tx-kraft" id="ficha" aria-labelledby="ficha-title">
-    <span class="ficha__tape" aria-hidden="true"></span>
-    <span class="ficha__hole" aria-hidden="true"></span>
-    <button class="ficha__close" type="button" data-close aria-label="Cerrar">✕</button>
-    <h3 class="ficha__title" id="ficha-title"></h3>
-    <div class="ficha__body" id="ficha-body"></div>
+  <dialog class="modal" id="modal">
+    <form class="modal__box" method="dialog" id="modal-form" novalidate>
+      <header class="modal__head"><h3 id="modal-title"></h3><button class="icon-btn" value="cancel" formnovalidate aria-label="Cerrar">✕</button></header>
+      <div class="modal__body" id="modal-body"></div>
+      <footer class="modal__foot" id="modal-foot"></footer>
+    </form>
   </dialog>
-
-  <div class="toasts" id="toasts" role="status" aria-live="polite"></div>
-
-  <script type="module" src="/js/app.js"></script>
+  <div class="toasts" id="toasts" aria-live="polite"></div>
 </body>
 </html>

@@ -75,6 +75,51 @@ def _atom_link(node) -> str:
     return _child_text(node, "link")
 
 
+_IMG_RE = re.compile(r"""<img\s[^>]*?\bsrc\s*=\s*["']([^"']+)["']""", re.IGNORECASE)
+_IMG_EXT = (".jpg", ".jpeg", ".png", ".webp", ".gif", ".avif")
+_MEDIA_NS = "search.yahoo.com/mrss"
+
+
+def _http(url: str | None) -> str:
+    url = html.unescape((url or "").strip())
+    if url.startswith("//"):
+        url = "https:" + url
+    return url if url.startswith(("http://", "https://")) and len(url) <= 1000 else ""
+
+
+def _is_image(el) -> bool:
+    medium = el.attrib.get("medium", "").lower()
+    kind = el.attrib.get("type", "").lower()
+    url = el.attrib.get("url", "").lower().split("?", 1)[0]
+    return medium == "image" or kind.startswith("image/") or (not medium and not kind and url.endswith(_IMG_EXT))
+
+
+def find_image(node) -> str:
+    """Primera imagen de la noticia: media:content, media:thumbnail, enclosure o <img> en el HTML."""
+    candidates: dict[str, str] = {}
+    for el in node.iter():
+        if el is node:
+            continue
+        name = _local(el.tag)
+        is_media = _MEDIA_NS in el.tag
+        if name == "content" and is_media and _is_image(el):
+            candidates.setdefault("media", _http(el.attrib.get("url")))
+        elif name == "thumbnail" and is_media:
+            candidates.setdefault("thumb", _http(el.attrib.get("url")))
+        elif name == "enclosure" and _is_image(el):
+            candidates.setdefault("enclosure", _http(el.attrib.get("url") or el.attrib.get("href")))
+        elif name == "link" and el.attrib.get("rel") == "enclosure" and _is_image(el):
+            candidates.setdefault("enclosure", _http(el.attrib.get("href")))
+        elif name in {"description", "encoded", "summary", "content"} and el.text:
+            match = _IMG_RE.search(el.text)
+            if match:
+                candidates.setdefault("html", _http(match.group(1)))
+    for key in ("media", "thumb", "enclosure", "html"):
+        if candidates.get(key):
+            return candidates[key]
+    return ""
+
+
 def _pretty_date(raw: str) -> str:
     if not raw:
         return ""
@@ -104,7 +149,8 @@ def parse_feed(content: bytes, fallback_source: str = "") -> list[NewsItem]:
             continue
         summary = clean_text(_child_text(node, "description", "summary", "content"))
         published = _pretty_date(_child_text(node, "pubdate", "published", "updated", "date"))
-        items.append(NewsItem(title=title, link=link, summary=summary, source=source, published=published))
+        items.append(NewsItem(title=title, link=link, summary=summary, source=source, published=published,
+                              image=find_image(node)))
     return items
 
 

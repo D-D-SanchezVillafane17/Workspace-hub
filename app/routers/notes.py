@@ -6,15 +6,16 @@ from sqlalchemy import func, or_, select
 from sqlalchemy.orm import Session
 
 from ..database import get_db
+from ..security import current_user_id
 from ..models import Note
 from ..schemas import NoteCreate, NoteOut, NoteUpdate, TagCount
 
 router = APIRouter(prefix="/api/notes", tags=["cuaderno"])
 
 
-def _get(db: Session, note_id: int) -> Note:
+def _get(db: Session, note_id: int, uid: int) -> Note:
     note = db.get(Note, note_id)
-    if note is None:
+    if note is None or note.user_id != uid:
         raise HTTPException(status.HTTP_404_NOT_FOUND, "Nota no encontrada")
     return note
 
@@ -27,9 +28,9 @@ def _escape_like(term: str) -> str:
 def list_notes(
     q: str | None = Query(default=None, max_length=120),
     tag: str | None = Query(default=None, max_length=40),
-    db: Session = Depends(get_db),
+    db: Session = Depends(get_db), uid: int = Depends(current_user_id),
 ):
-    stmt = select(Note).order_by(Note.updated_at.desc(), Note.id.desc())
+    stmt = select(Note).where(Note.user_id == uid).order_by(Note.updated_at.desc(), Note.id.desc())
     if tag:
         stmt = stmt.where(Note.tag == tag.strip().lower())
     if q and q.strip():
@@ -46,16 +47,16 @@ def list_notes(
 
 
 @router.get("/tags", response_model=list[TagCount])
-def list_tags(db: Session = Depends(get_db)):
+def list_tags(db: Session = Depends(get_db), uid: int = Depends(current_user_id)):
     rows = db.execute(
-        select(Note.tag, func.count(Note.id), func.min(Note.color)).group_by(Note.tag).order_by(Note.tag)
+        select(Note.tag, func.count(Note.id), func.min(Note.color)).where(Note.user_id == uid).group_by(Note.tag).order_by(Note.tag)
     )
     return [TagCount(tag=tag, count=count, color=color) for tag, count, color in rows]
 
 
 @router.post("", response_model=NoteOut, status_code=status.HTTP_201_CREATED)
-def create_note(payload: NoteCreate, db: Session = Depends(get_db)):
-    note = Note(**payload.model_dump())
+def create_note(payload: NoteCreate, db: Session = Depends(get_db), uid: int = Depends(current_user_id)):
+    note = Note(**payload.model_dump(), user_id=uid)
     db.add(note)
     db.commit()
     db.refresh(note)
@@ -63,13 +64,13 @@ def create_note(payload: NoteCreate, db: Session = Depends(get_db)):
 
 
 @router.get("/{note_id}", response_model=NoteOut)
-def get_note(note_id: int, db: Session = Depends(get_db)):
-    return _get(db, note_id)
+def get_note(note_id: int, db: Session = Depends(get_db), uid: int = Depends(current_user_id)):
+    return _get(db, note_id, uid)
 
 
 @router.patch("/{note_id}", response_model=NoteOut)
-def update_note(note_id: int, payload: NoteUpdate, db: Session = Depends(get_db)):
-    note = _get(db, note_id)
+def update_note(note_id: int, payload: NoteUpdate, db: Session = Depends(get_db), uid: int = Depends(current_user_id)):
+    note = _get(db, note_id, uid)
     for key, value in payload.model_dump(exclude_unset=True, exclude_none=True).items():
         setattr(note, key, value)
     db.commit()
@@ -78,6 +79,6 @@ def update_note(note_id: int, payload: NoteUpdate, db: Session = Depends(get_db)
 
 
 @router.delete("/{note_id}", status_code=status.HTTP_204_NO_CONTENT)
-def delete_note(note_id: int, db: Session = Depends(get_db)):
-    db.delete(_get(db, note_id))
+def delete_note(note_id: int, db: Session = Depends(get_db), uid: int = Depends(current_user_id)):
+    db.delete(_get(db, note_id, uid))
     db.commit()
