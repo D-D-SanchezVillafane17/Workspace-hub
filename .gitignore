@@ -1,23 +1,15 @@
-# Entorno
-.venv/
+﻿.venv/
+venv/
 __pycache__/
 *.py[cod]
-.pytest_cache/
-
-# Datos locales
+dist/
+build/
+*.spec
+data/
 *.db
-*.db-journal
-*.db-wal
-*.db-shm
-/data/
+*.sqlite*
+*.key
 uploads/
-
-# Referencias visuales (no se versionan)
 referencias/
-
-# Editor / sistema
-.vscode/
-.idea/
-.DS_Store
-Thumbs.db
 .env
+.pytest_cache/

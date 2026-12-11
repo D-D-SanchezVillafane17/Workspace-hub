@@ -2,10 +2,26 @@
 from __future__ import annotations
 
 import os
+import sys
 from dataclasses import dataclass, field
 from pathlib import Path
 
 BASE_DIR = Path(__file__).resolve().parent.parent
+FROZEN = getattr(sys, "frozen", False)
+
+if FROZEN:
+    BUNDLE_DIR = Path(getattr(sys, "_MEIPASS", Path(sys.executable).parent))
+    USER_DIR = Path(os.environ.get("LOCALAPPDATA", Path.home() / "AppData" / "Local")) / "WorkspaceHub"
+    USER_DIR.mkdir(parents=True, exist_ok=True)
+    DEFAULT_DATA_DIR = USER_DIR / "data"
+    DEFAULT_UPLOAD_DIR = USER_DIR / "uploads"
+    STATIC_DIR = BUNDLE_DIR / "static"
+    TEMPLATES_DIR = BUNDLE_DIR / "app" / "templates"
+else:
+    DEFAULT_DATA_DIR = BASE_DIR / "data"
+    DEFAULT_UPLOAD_DIR = BASE_DIR / "uploads"
+    STATIC_DIR = BASE_DIR / "static"
+    TEMPLATES_DIR = BASE_DIR / "app" / "templates"
 
 
 def _flag(name: str, default: bool) -> bool:
@@ -17,9 +33,9 @@ def _flag(name: str, default: bool) -> bool:
 
 @dataclass(slots=True)
 class Settings:
-    data_dir: Path = field(default_factory=lambda: Path(os.environ.get("CAMP_DATA_DIR", BASE_DIR / "data")))
-    upload_dir: Path = field(default_factory=lambda: Path(os.environ.get("CAMP_UPLOAD_DIR", BASE_DIR / "uploads")))
-    static_dir: Path = BASE_DIR / "static"
+    data_dir: Path = field(default_factory=lambda: Path(os.environ.get("CAMP_DATA_DIR", DEFAULT_DATA_DIR)))
+    upload_dir: Path = field(default_factory=lambda: Path(os.environ.get("CAMP_UPLOAD_DIR", DEFAULT_UPLOAD_DIR)))
+    static_dir: Path = STATIC_DIR
     seed: bool = field(default_factory=lambda: _flag("CAMP_SEED", True))
     offline_news: bool = field(default_factory=lambda: _flag("CAMP_OFFLINE_NEWS", False))
     max_upload_bytes: int = field(default_factory=lambda: int(os.environ.get("CAMP_MAX_UPLOAD_MB", "5")) * 1024 * 1024)

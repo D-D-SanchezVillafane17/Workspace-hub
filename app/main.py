@@ -11,7 +11,7 @@ from fastapi.staticfiles import StaticFiles
 
 from .config import Settings
 from .database import Base, build_engine, build_sessionmaker, upgrade_schema
-from .routers import auth, campfire, events, mail, notes, people, schedule, study, wisdom
+from .routers import auth, briefing, campfire, events, grades, mail, notes, people, schedule, study, wisdom
 from .security import LoginThrottle, SecretBox
 from .services.mail import default_imap_factory
 from .services.news import NewsService
@@ -76,7 +76,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     def health() -> dict:
         return {"status": "ok", "fogata": "encendida"}
 
-    for module in (auth, schedule, events, notes, people, wisdom, mail, study, campfire):
+    for module in (auth, schedule, events, notes, people, wisdom, mail, study, campfire, grades, briefing):
         app.include_router(module.router)
 
     # /uploads ya no es público: lo sirve campfire.private_upload con control de acceso.

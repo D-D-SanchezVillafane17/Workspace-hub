@@ -27,6 +27,7 @@ export function init() {
       <aside class="cal__side">
         <button class="btn cal__create" id="cal-create">＋ Crear</button>
         <div class="mini" id="cal-mini"></div>
+        <div class="cal-alerts" id="cal-alerts"></div>
         <div class="filters">
           <span class="eyebrow">Mis categorías</span>
           ${Object.entries(KINDS).map(([k, v]) => `
@@ -62,10 +63,17 @@ export function init() {
     localStorage.setItem("cal-hidden", JSON.stringify([...hidden]));
     render();
   }));
-  document.addEventListener("hub:calendar-changed", () => { cache.clear(); });
+  document.addEventListener("hub:calendar-changed", () => { cache.clear(); if (root.classList.contains("is-active")) renderAlerts(); });
 }
 
-export function load() { cache.clear(); render(); }
+export function load() { cache.clear(); render(); renderAlerts(); }
+
+async function renderAlerts() {
+  const pins = await api.get("/api/calendar/upcoming?days=3").catch(() => []);
+  const near = pins.filter(soon);
+  $("#cal-alerts", root).innerHTML = near.map((p) => `<div class="cal-alert" role="status">🎂 <span><b>${esc(p.title.replace(/^Cumpleaños de /, ""))}</b><br>
+    <small>${p.days_until === 0 ? "¡Es hoy!" : p.days_until === 1 ? "Mañana" : `Faltan ${p.days_until} días`}</small></span></div>`).join("");
+}
 
 function step(dir) {
   if (view === "month") cursor = new Date(cursor.getFullYear(), cursor.getMonth() + dir, 1);
@@ -94,8 +102,9 @@ async function pinsBetween(from, to) {
   return byDay;
 }
 
-const chip = (pin, i) => `<button class="ev" style="--k:${KINDS[pin.kind].color}" data-pin="${i}" title="${esc(pin.title)}">
-  ${KINDS[pin.kind].icon}${pin.time ? ` <span class="ev__time">${pin.time}</span>` : ""} ${esc(pin.title)}</button>`;
+const soon = (pin) => pin.kind === "cumple" && pin.days_until !== null && pin.days_until >= 0 && pin.days_until <= 3;
+const chip = (pin, i) => `<button class="ev${soon(pin) ? " ev--soon" : ""}" style="--k:${KINDS[pin.kind].color}" data-pin="${i}" title="${esc(pin.title)}">
+  ${KINDS[pin.kind].icon}${pin.time ? ` <span class="ev__time">${pin.time}</span>` : ""} ${esc(pin.title)}${soon(pin) ? ` <span class="badge badge--warn">${pin.days_until === 0 ? "¡Hoy!" : `${pin.days_until}d`}</span>` : ""}</button>`;
 
 async function render() {
   $$("[data-cview]", root).forEach((b) => b.classList.toggle("is-active", b.dataset.cview === view));

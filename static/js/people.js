@@ -32,7 +32,7 @@ function render() {
   const soon = people.filter((p) => p.days_until_birthday !== null && p.days_until_birthday <= 30)
     .sort((a, b) => a.days_until_birthday - b.days_until_birthday);
   $("#bdays", root).innerHTML = soon.map((p) => `
-    <div class="card bday"><b>🎂</b><div><strong>${esc(p.name)}</strong><br>
+    <div class="card bday"><b>🎂</b><div><strong>${esc(p.name)}</strong>${p.days_until_birthday <= 3 ? ` <span class="badge badge--warn">⚠ ${when(p.days_until_birthday)}</span>` : ""}<br>
       <small class="muted">${when(p.days_until_birthday)} · ${fmt(p.next_birthday, { day: "numeric", month: "short" })}${p.turning_age ? ` · cumple ${p.turning_age}` : ""}</small></div></div>`).join("");
   const list = people.filter((p) => !q || `${p.name} ${p.nickname} ${p.likes} ${p.facts}`.toLowerCase().includes(q));
   const grid = $("#people-grid", root);
@@ -44,7 +44,7 @@ function render() {
       <div class="profile__body">
         <div><div class="profile__name">${esc(p.name)}</div>${p.nickname ? `<small class="muted">“${esc(p.nickname)}”</small>` : ""}</div>
         ${p.birthday ? `<div class="profile__row">🎂 ${fmt(p.birthday, { day: "numeric", month: "long" })}
-          <span class="spacer"></span><span class="badge${p.days_until_birthday <= 7 ? " badge--accent" : ""}">${when(p.days_until_birthday)}</span></div>` : ""}
+          <span class="spacer"></span><span class="badge${p.days_until_birthday <= 3 ? " badge--warn" : p.days_until_birthday <= 7 ? " badge--accent" : ""}"${p.days_until_birthday <= 3 ? ' role="status"' : ""}>${p.days_until_birthday <= 3 ? "⚠ " : ""}${when(p.days_until_birthday)}</span></div>` : ""}
         ${p.emblem_label ? `<div class="profile__row muted">${esc(p.emblem)} ${esc(p.emblem_label)}</div>` : ""}
         ${p.likes ? `<div class="profile__tags">${split(p.likes).slice(0, 6).map((l) => `<span class="chip">${esc(l)}</span>`).join("")}</div>` : ""}
         ${p.facts ? `<small class="muted" style="white-space:pre-wrap">${esc(p.facts)}</small>` : ""}
@@ -83,6 +83,7 @@ function edit(p) {
       data.birthday = form.birthday.value || null;
       if (isNew) await api.post("/api/people", data);
       else await api.patch(`/api/people/${p.id}`, data);
+      if (data.birthday || p.birthday) toast(data.birthday ? "🎂 Cumpleaños sincronizado en el calendario" : "Cumpleaños quitado del calendario");
       changed();
     },
   });

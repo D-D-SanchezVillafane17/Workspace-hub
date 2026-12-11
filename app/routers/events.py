@@ -26,20 +26,32 @@ def _get(db: Session, event_id: int, uid: int) -> Event:
     return event
 
 
-def _pins_between(db: Session, start: date, end: date, uid: int) -> list[CalendarPin]:
-    """Pines de eventos y cumpleaños con fecha en [start, end]."""
+def _pins_between(db: Session, start: date, end: date, uid: int, today: date | None = None) -> list[CalendarPin]:
+    """Pines de eventos y cumpleaños con fecha en [start, end].
+
+    Los cumpleaños se derivan de la ficha de cada persona en cada consulta: crear,
+    editar o borrar el contacto actualiza su pin anual sin copias guardadas. Un
+    evento manual de cumpleaños que repite el de una ficha se omite (sin duplicados).
+    """
+    today = today or date.today()
     pins: list[CalendarPin] = []
+    people = list(db.scalars(select(Person).where(Person.user_id == uid, Person.birthday.is_not(None))))
     events = db.scalars(
         select(Event).where(Event.user_id == uid, Event.date >= start, Event.date <= end).order_by(Event.date, Event.time)
     )
     for ev in events:
+        if ev.kind == "cumple" and any(
+            birthday_in_year(p.birthday, ev.date.year) == ev.date and p.name.lower() in ev.title.lower() for p in people
+        ):
+            continue
         pins.append(
             CalendarPin(
                 date=ev.date, kind=ev.kind, title=ev.title, time=ev.time, location=ev.location,
                 description=ev.description, source="event", ref_id=ev.id, emoji=EMOJI[ev.kind],
+                days_until=(ev.date - today).days,
             )
         )
-    for person in db.scalars(select(Person).where(Person.user_id == uid, Person.birthday.is_not(None))):
+    for person in people:
         for year in range(start.year, end.year + 1):
             when = birthday_in_year(person.birthday, year)
             if start <= when <= end:
@@ -48,7 +60,7 @@ def _pins_between(db: Session, start: date, end: date, uid: int) -> list[Calenda
                     CalendarPin(
                         date=when, kind="cumple", title=f"Cumpleaños de {person.name}",
                         description=f"Cumple {age} años. {person.emblem} {person.likes}".strip(),
-                        source="person", ref_id=person.id, emoji=EMOJI["cumple"],
+                        source="person", ref_id=person.id, emoji=EMOJI["cumple"], days_until=(when - today).days,
                     )
                 )
     pins.sort(key=lambda p: (p.date, p.time or "99:99"))

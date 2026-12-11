@@ -3,7 +3,7 @@ from __future__ import annotations
 
 from datetime import date, datetime, timezone
 
-from sqlalchemy import Boolean, Date, DateTime, ForeignKey, Integer, String, Text, UniqueConstraint
+from sqlalchemy import Boolean, Date, DateTime, Float, ForeignKey, Integer, String, Text, UniqueConstraint
 from sqlalchemy.orm import Mapped, mapped_column
 
 from .database import Base
@@ -179,3 +179,19 @@ class ChatMessage(Base):
     note_tag: Mapped[str | None] = mapped_column(String(40), nullable=True)
     read: Mapped[bool] = mapped_column(Boolean, default=False)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_now)
+
+
+class GradeItem(Base):
+    """Rubro de evaluación de un curso del horario (escala vigesimal 0-20)."""
+
+    __tablename__ = "grade_items"
+    __table_args__ = (UniqueConstraint("user_id", "course", "code", name="uq_grade_item"),)
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    user_id: Mapped[int] = mapped_column(Integer, ForeignKey("users.id", ondelete="CASCADE"), index=True)
+    course: Mapped[str] = mapped_column(String(120), index=True)  # título del curso en minúsculas
+    code: Mapped[str] = mapped_column(String(12))
+    label: Mapped[str] = mapped_column(String(60))
+    weight: Mapped[float] = mapped_column(Float)
+    score: Mapped[float | None] = mapped_column(Float, nullable=True)
+    position: Mapped[int] = mapped_column(Integer, default=0)

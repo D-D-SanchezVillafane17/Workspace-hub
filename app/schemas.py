@@ -107,6 +107,7 @@ class CalendarPin(BaseModel):
     source: Literal["event", "person"]
     ref_id: int
     emoji: str
+    days_until: int | None = None
 
 
 # ---------- Cuaderno ----------
@@ -429,3 +430,84 @@ class ChatMessageOut(BaseModel):
     @field_serializer("created_at")
     def _ser_created(self, value: dt.datetime) -> str:
         return _utc(value)
+
+
+# ---------- Calificaciones por curso ----------
+Score = Annotated[float, Field(ge=0, le=20)]
+
+
+class GradeItemIn(BaseModel):
+    code: str = Field(min_length=1, max_length=12)
+    label: str = Field(min_length=1, max_length=60)
+    weight: float = Field(gt=0, le=100)
+    score: Score | None = None
+
+    _s = field_validator("code", "label", mode="before")(_strip)
+
+    @field_validator("code")
+    @classmethod
+    def _upper(cls, v: str) -> str:
+        return v.upper()
+
+
+class GradeBookIn(BaseModel):
+    course: str = Field(min_length=1, max_length=120)
+    items: list[GradeItemIn] = Field(min_length=1, max_length=12)
+
+    _s = field_validator("course", mode="before")(_strip)
+
+    @model_validator(mode="after")
+    def _check(self) -> "GradeBookIn":
+        codes = [i.code for i in self.items]
+        if len(set(codes)) != len(codes):
+            raise ValueError("Cada rubro debe tener un código distinto")
+        if abs(sum(i.weight for i in self.items) - 100) > 0.01:
+            raise ValueError("Los pesos deben sumar 100%")
+        return self
+
+
+class GradeSummary(BaseModel):
+    accumulated: float          # puntos ya asegurados sobre 20
+    graded_weight: float        # % evaluado
+    average: float | None       # promedio de lo evaluado
+    final_code: str
+    final_weight: float
+    needed_final: float | None  # nota mínima en el examen final (None si ya está rendido)
+    status: Literal["aprobado", "desaprobado", "en_curso", "imposible"]
+    message: str
+
+
+class GradeBookOut(BaseModel):
+    course: str
+    saved: bool
+    pass_mark: float
+    items: list[GradeItemIn]
+    summary: GradeSummary
+
+
+# ---------- Resumen de hoy ----------
+class BriefingClass(BaseModel):
+    id: int
+    title: str
+    start_time: str
+    end_time: str
+    location: str
+    kind: str
+
+
+class BriefingMail(BaseModel):
+    connected: bool
+    ok: bool = True
+    unread: int = 0
+    university_unread: int = 0
+    important_unread: int = 0
+    error: str | None = None
+
+
+class Briefing(BaseModel):
+    date: dt.date
+    weekday: int
+    classes: list[BriefingClass]
+    today_pins: list[CalendarPin]
+    birthdays: list[CalendarPin]
+    mail: BriefingMail

@@ -19,7 +19,7 @@ export function init() {
   root.innerHTML = `
     <div class="page">
       <div class="page__head">
-        <div><h1>Horario universitario</h1><p class="muted">Haz clic en una franja para añadir un curso. Las tareas que comparten hora se apilan: pasa el cursor para desplegarlas.</p></div>
+        <div><h1>Horario universitario</h1><p class="muted">Haz clic en una franja para añadir un curso; usa 📊 en cada curso para registrar tus notas. Las tareas que comparten hora se apilan: pasa el cursor para desplegarlas.</p></div>
         <span class="spacer"></span>
         <a class="btn" href="#calendario">▦ Calendario</a>
         <button class="btn btn--primary" id="sched-add">＋ Añadir bloque</button>
@@ -87,6 +87,7 @@ function render() {
             <small class="mono">${it.start_time}–${it.end_time} · ${KINDS[it.kind]}</small>
             ${it.location ? `<small>📍 ${esc(it.location)}</small>` : ""}
             ${it.detail ? `<small>👤 ${esc(it.detail)}</small>` : ""}
+            <button class="block__grades" data-grades="${it.id}" title="Calificaciones y promedio" aria-label="Calificaciones de ${esc(it.title)}">📊</button>
             ${i === 0 && s.list.length > 1 ? `<span class="block__count">${s.list.length}</span><button class="block__cycle" data-cycle="${it.id}" title="Pasar al fondo de la pila">⟳</button>` : ""}
           </article>`).join("")}
       </div>`;
@@ -103,10 +104,14 @@ function render() {
   }));
   $$(".block", grid).forEach((b) => {
     const open = () => edit(items.find((i) => i.id === Number(b.dataset.id)));
-    b.addEventListener("click", (ev) => { if (!ev.target.closest("[data-cycle]")) open(); });
+    b.addEventListener("click", (ev) => { if (!ev.target.closest("[data-cycle],[data-grades]")) open(); });
     b.addEventListener("keydown", (ev) => { if (ev.key === "Enter") open(); });
   });
   $$("[data-cycle]", grid).forEach((btn) => btn.addEventListener("click", () => cycle(btn)));
+  $$("[data-grades]", grid).forEach((btn) => btn.addEventListener("click", (ev) => {
+    ev.stopPropagation();
+    grades(items.find((i) => i.id === Number(btn.dataset.grades)).title);
+  }));
 }
 
 async function cycle(btn) {
@@ -143,7 +148,10 @@ function edit(it) {
       <div class="field">Color
         <div class="swatches">${COLORS.map((c) => `<label style="--c:var(--c-${c})" title="${c}"><input type="radio" name="color" value="${c}"${(it.color || "celeste") === c ? " checked" : ""}><span></span></label>`).join("")}</div>
       </div>`,
-    actions: isNew ? [] : [{ label: "Eliminar", className: "btn--danger", onClick: () => remove(it) }],
+    actions: isNew ? [] : [
+      { label: "Eliminar", className: "btn--danger", onClick: () => remove(it) },
+      { label: "📊 Calificaciones", onClick: () => { setTimeout(() => grades(it.title)); } },
+    ],
     onSubmit: async (form) => {
       const data = {
         title: form.title.value.trim(), kind: form.kind.value, day_of_week: Number(form.day.value),
@@ -163,4 +171,77 @@ function remove(it) {
     await api.del(`/api/schedule/${it.id}`).catch((err) => toast(err.message, "error"));
     load();
   });
+}
+
+// ---------- Calificaciones (fórmula Continental, escala 0–20) ----------
+const PASS = 10.5;
+const r2 = (x) => (Math.round((x + 1e-9) * 100) / 100).toFixed(2);
+
+/** Mismo cálculo que app/services/grades.py, en vivo mientras se escribe. */
+function gradeSummary(items) {
+  const fin = items.find((i) => i.code === "EF") || items.at(-1);
+  const scored = items.filter((i) => i.score !== null);
+  const acc = scored.reduce((n, i) => n + (i.score * i.weight) / 100, 0);
+  const graded = scored.reduce((n, i) => n + i.weight, 0);
+  const avg = graded ? (acc * 100) / graded : null;
+  const label = `${fin.code} (${fin.weight}%)`;
+  if (fin.score !== null) {
+    if (graded >= 99.99) return { acc, avg, state: acc >= PASS ? "ok" : "bad", msg: `Promedio final ${r2(acc)}: ${acc >= PASS ? "aprobaste" : "desaprobaste"} el curso.` };
+    return acc >= PASS ? { acc, avg, state: "ok", msg: `Ya aprobaste: llevas ${r2(acc)} puntos.` }
+      : { acc, avg, state: "", msg: `Llevas ${r2(acc)} puntos; faltan rubros por registrar.` };
+  }
+  const need = Math.max(0, ((PASS - acc) * 100) / fin.weight);
+  if (acc >= PASS) return { acc, avg, state: "ok", msg: `Ya aprobaste: llevas ${r2(acc)} puntos sin el ${fin.code}.` };
+  const base = `Nota mínima necesaria en ${label} para aprobar (${PASS}): ${r2(need)}`;
+  return need > 20 ? { acc, avg, state: "bad", msg: `${base} — no alcanza con el ${fin.code}.` } : { acc, avg, state: "", msg: base };
+}
+
+function readGrades(form) {
+  return $$("tbody tr", form).map((tr) => {
+    const [code, label, weight, score] = $$("input", tr).map((i) => i.value.trim());
+    return { code: code.toUpperCase(), label, weight: Number(weight) || 0, score: score === "" ? null : Number(score) };
+  });
+}
+
+async function grades(course) {
+  let book;
+  try { book = await api.get(`/api/grades?course=${encodeURIComponent(course)}`); } catch (err) { return toast(err.message, "error"); }
+  const row = (i) => `<tr>
+    <td><input maxlength="12" required value="${esc(i.code)}" aria-label="Código"></td>
+    <td><input maxlength="60" required value="${esc(i.label)}" aria-label="Rubro"></td>
+    <td><input type="number" min="1" max="100" step="0.5" required value="${i.weight}" aria-label="Peso %"></td>
+    <td><input type="number" min="0" max="20" step="0.01" value="${i.score ?? ""}" placeholder="—" aria-label="Nota"></td></tr>`;
+  const form = openModal({
+    title: `📊 Calificaciones · ${course}`,
+    wide: true,
+    submit: "Guardar notas",
+    body: `
+      <p class="muted small">Escala vigesimal (0–20). Deja vacía la nota de un rubro pendiente. Los pesos deben sumar 100%.</p>
+      <table class="grades"><thead><tr><th>Código</th><th>Rubro</th><th>Peso %</th><th>Nota</th></tr></thead>
+        <tbody>${book.items.map(row).join("")}</tbody></table>
+      <div class="grades__sum" id="grades-sum" aria-live="polite"></div>`,
+    actions: book.saved ? [{ label: "Restablecer", className: "btn--danger", onClick: () => api.del(`/api/grades?course=${encodeURIComponent(course)}`).then(() => toast("Calificaciones restablecidas")) }] : [],
+    onSubmit: async (f) => {
+      const res = await api.put("/api/grades", { course, items: readGrades(f) });
+      toast(res.summary.message);
+    },
+  });
+  const update = () => {
+    const items = readGrades(form);
+    const total = items.reduce((n, i) => n + i.weight, 0);
+    const box = $("#grades-sum", form);
+    if (!box) return;
+    if (Math.abs(total - 100) > 0.01) {
+      box.className = "grades__sum is-bad";
+      box.innerHTML = `Los pesos suman <b>${total}%</b>; ajústalos hasta 100%.`;
+      return;
+    }
+    const s = gradeSummary(items);
+    box.className = `grades__sum${s.state ? ` is-${s.state}` : ""}`;
+    box.innerHTML = `<span>Promedio ponderado actual: <b class="big">${r2(s.acc)}</b> / 20
+      ${s.avg !== null ? `<small class="muted">· promedio de lo evaluado ${r2(s.avg)}</small>` : ""}</span><b>${esc(s.msg)}</b>`;
+  };
+  form.addEventListener("input", update);
+  $("#modal").addEventListener("close", () => form.removeEventListener("input", update), { once: true });
+  update();
 }

@@ -26,6 +26,15 @@ export function init(user) {
         <h1>${greeting()}, ${esc(user.display_name || user.username)}</h1>
         <p class="muted">Pregunta a tu guía de estudio o retoma donde lo dejaste.</p>
       </div>
+      <section class="card brief" aria-labelledby="brief-title">
+        <header class="brief__head"><h2 id="brief-title">☀ Resumen de Hoy</h2><span class="muted small" id="brief-date"></span></header>
+        <div class="brief__grid">
+          <a class="brief__col" href="#horario"><span class="eyebrow">Clases de hoy</span><ul class="quick__list" id="brief-classes"></ul></a>
+          <a class="brief__col" href="#calendario"><span class="eyebrow">Eventos de hoy</span><ul class="quick__list" id="brief-pins"></ul></a>
+          <a class="brief__col" href="#personas"><span class="eyebrow">Cumpleaños · 7 días</span><ul class="quick__list" id="brief-bdays"></ul></a>
+          <a class="brief__col" href="#correo"><span class="eyebrow">Correo sin leer</span><ul class="quick__list" id="brief-mail"></ul></a>
+        </div>
+      </section>
       <form class="card prompt" id="ai-form">
         <textarea name="prompt" maxlength="4000" placeholder="${MODES.explicar.hint}"></textarea>
         <div class="prompt__bar">
@@ -91,7 +100,39 @@ async function ask(ev) {
 const li = (main, side = "") => `<li><span>${main}</span>${side ? `<span class="muted">${side}</span>` : ""}</li>`;
 const emptyLi = (text) => `<li class="muted">${text}</li>`;
 
+const inDays = (d) => d === 0 ? "¡Hoy!" : d === 1 ? "Mañana" : `En ${d} días`;
+
+function renderMail(mail) {
+  const box = $("#brief-mail", root);
+  if (!mail) { box.innerHTML = emptyLi("Consultando buzón…"); return; }
+  if (!mail.connected) { box.innerHTML = emptyLi("Conecta tu buzón en Correo."); return; }
+  if (!mail.ok) { box.innerHTML = emptyLi("El buzón no respondió."); return; }
+  box.innerHTML = li("🎓 Universidad", `<b>${mail.university_unread}</b>`) + li("⚑ Importantes", `<b>${mail.important_unread}</b>`)
+    + li("✉ Total sin leer", `<b>${mail.unread}</b>`);
+}
+
+async function loadBriefing() {
+  const day = isoDate(new Date());
+  let b;
+  try { b = await api.get(`/api/briefing?day=${day}&mail=false`); } catch { return; }
+  $("#brief-date", root).textContent = parseDate(b.date).toLocaleDateString("es", { weekday: "long", day: "numeric", month: "long" });
+  $("#brief-classes", root).innerHTML = b.classes.length
+    ? b.classes.map((c) => li(esc(c.title) + (c.location ? ` <small class="muted">· ${esc(c.location)}</small>` : ""), `${c.start_time}–${c.end_time}`)).join("")
+    : emptyLi("Sin clases hoy.");
+  $("#brief-pins", root).innerHTML = b.today_pins.length
+    ? b.today_pins.map((p) => li(`${KINDS[p.kind].icon} ${esc(p.title)}`, p.time || "")).join("")
+    : emptyLi("Nada agendado hoy.");
+  $("#brief-bdays", root).innerHTML = b.birthdays.length
+    ? b.birthdays.map((p) => li(`🎂 ${esc(p.title.replace(/^Cumpleaños de /, ""))}`,
+        `<span class="badge${p.days_until <= 3 ? " badge--warn" : ""}">${inDays(p.days_until)}</span>`)).join("")
+    : emptyLi("Ninguno esta semana.");
+  renderMail(null);
+  const full = await api.get(`/api/briefing?day=${day}`).catch(() => null);
+  renderMail(full ? full.mail : { connected: true, ok: false });
+}
+
 export async function load() {
+  loadBriefing();
   const today = (new Date().getDay() + 6) % 7;
   const [ai, tags, sched, events, notes] = await Promise.all([
     api.get("/api/ai").catch(() => null),
